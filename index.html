@@ -40,7 +40,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .tabs button{flex:1;background:none;padding:9px;color:var(--mute)}
 .tabs button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:700;color:var(--acc)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(20,35,43,.05),0 6px 16px rgba(20,35,43,.04)}
-.proj{display:block;width:100%;text-align:right;color:var(--ink);border-inline-start:6px solid var(--pc,var(--acc))}
+.proj{display:block;width:100%;text-align:right;color:var(--ink);}
 .proj .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .proj b{font-size:18px}
 .meta{color:var(--mute);font-size:14px;margin-top:4px}
@@ -108,6 +108,32 @@ ul.notes li div{display:flex;justify-content:space-between;gap:6px;align-items:f
 .pill.pr{background:#e4f1f6;color:var(--acc);cursor:pointer}
 .pill.wk{background:#eceefb;color:#4c51bf}
 .tabs b.bdg{background:var(--bad);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-inline-start:5px}
+.ids{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ids span{background:var(--chip);border-radius:8px;padding:2px 10px;font-size:15px;color:var(--mute)}
+.ids b{color:var(--ink);font-weight:700;direction:ltr;unicode-bidi:plaintext}
+.hero .ids span{background:rgba(255,255,255,.2);color:#fff;font-size:16px}
+.hero .ids b{color:#fff}
+.nm{display:inline-block;max-width:70%;border:2px solid var(--pc);background:#fff;background:color-mix(in srgb,var(--pc) 9%,#fff);border-radius:10px;padding:1px 12px;font-size:20px;font-weight:700;line-height:1.35}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pill.st{font-size:12px;white-space:normal;text-align:center;max-width:46%;line-height:1.25;padding:3px 10px}
+.pn{font-size:21px;font-weight:700;min-width:0;word-break:break-word}
+.soft{flex:none;display:inline-block;border:2px solid var(--pc);background:#fff;background:color-mix(in srgb,var(--pc) 10%,#fff);color:var(--pc);border-radius:9px;padding:1px 11px;font-weight:700;font-size:18px;letter-spacing:.5px;direction:ltr;unicode-bidi:plaintext}
+.cb{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:4px}
+.cr{display:flex;flex-direction:column;flex:1;min-width:0}
+.lg2{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;max-width:48%}
+.lg2 .pill.st{max-width:100%;white-space:normal}
+.ids2{margin-top:3px;font-size:16px;color:var(--mute)}
+.ids2 b{color:var(--ink);font-weight:700;direction:ltr;unicode-bidi:plaintext}
+.hside{display:flex;gap:6px}
+.hside .hb{font-size:14px;padding:7px 11px}
+.noex{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:13px;color:var(--ink)}
+.noex input{width:18px;height:18px;accent-color:var(--acc)}
+.tn{display:block;font-size:13px;color:var(--mute);font-weight:400;margin-top:2px;white-space:pre-line}
+.swrap{position:relative;margin-bottom:10px;border-radius:16px;overflow:hidden;background:#c9d6dc;user-select:none;-webkit-user-select:none}
+.swrap .card{margin:0;touch-action:pan-y;position:relative;z-index:1}
+.swbg{pointer-events:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-weight:700;color:#fff;background:#2f855a;font-size:16px}
+.swrap.back .swbg{background:#718793}
+.swrap.go .swbg{filter:brightness(.92)}
 </style>
 </head>
 <body>
@@ -116,14 +142,15 @@ ul.notes li div{display:flex;justify-content:space-between;gap:6px;align-items:f
 const KEY='proj_tracker_v1';
 const PURPOSES=['אחזקה','תקלה','הוראת שינוי','בניין כוח'];
 const PCOL={'אחזקה':'#0e6b86','תקלה':'#c0392b','הוראת שינוי':'#b7791f','בניין כוח':'#2f855a'};
-const STATUSES=['סקר מקדים','ביקורת קבלה','פירוקים','הכנה לצביעה/צביעה','סגירת פערים ע"פ נספח ממצאים','בדיקות ATP','בדיקות דרג ב\''];
-const SCOL=['#5d6e78','#0e6b86','#b7791f','#c05621','#6b46c1','#2f855a','#2b6cb0'].reduce((o,c,i)=>(o[STATUSES[i]]=c,o),{});
+const STATUSES=['המתנה לעבודה','סקר מקדים','ביקורת קבלה','פירוקים','הכנה לצביעה/צביעה','סגירת פערים ע"פ נספח ממצאים','בדיקות ATP','בדיקות דרג ב\'','המתנה ללקיחה'];
+const DEFSTAT='סקר מקדים';
+const SCOL=['#8a6d3b','#5d6e78','#0e6b86','#b7791f','#c05621','#6b46c1','#2f855a','#2b6cb0','#a0556b'].reduce((o,c,i)=>(o[STATUSES[i]]=c,o),{});
 const WKEY='proj_tracker_workers',UKEY='proj_tracker_updated',TKEY='proj_tracker_tasks';
 let db=[],workers=[],tasks=[],cloudDoc=null,cloudUnsub=null,pushT=null;
 try{db=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){db=[]}
 try{workers=JSON.parse(localStorage.getItem(WKEY)||'[]')}catch(e){workers=[]}
 try{tasks=JSON.parse(localStorage.getItem(TKEY)||'[]')}catch(e){tasks=[]}
-const migrate=()=>db.forEach(p=>{p.status=p.status||'active';p.pstat=STATUSES.includes(p.pstat)?p.pstat:STATUSES[0];p.files=p.files||[];p.vouchers=p.vouchers||[];p.workers=p.workers||[];p.log=p.log||[];p.notes=p.notes||[];p.tasks=p.tasks||[];p.vouchers.forEach(v=>{v.desc=v.desc||''})});
+const migrate=()=>db.forEach(p=>{p.status=p.status||'active';p.pstat=STATUSES.includes(p.pstat)?p.pstat:DEFSTAT;p.files=p.files||[];p.vouchers=p.vouchers||[];p.workers=p.workers||[];p.log=p.log||[];p.notes=p.notes||[];p.tasks=p.tasks||[];p.vouchers.forEach(v=>{v.desc=v.desc||''})});
 migrate();
 if(!localStorage.getItem(UKEY)&&db.length)localStorage.setItem(UKEY,Date.now());
 const stamp=()=>+localStorage.getItem(UKEY)||0;
@@ -137,6 +164,13 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const closeTop=()=>{const m=document.querySelectorAll('.modal');m.length&&m[m.length-1].remove()};
 const closeAll=()=>document.querySelectorAll('.modal').forEach(m=>m.remove());
 
+function daysShort(p){
+  if(!p.exit||p.status==='done')return '';
+  const d=Math.round((new Date(p.exit)-new Date(today()))/864e5);
+  if(d<0)return `<span class="pill late">באיחור ${-d===1?'יום':-d+' ימים'}</span>`;
+  if(d===0)return `<span class="pill soon">היום</span>`;
+  return `<span class="pill ${d<=7?'soon':'fine'}">${d===1?'מחר':'עוד '+d+' ימים'}</span>`;
+}
 function daysLeft(p){
   if(!p.exit||p.status==='done')return '';
   const d=Math.round((new Date(p.exit)-new Date(today()))/864e5);
@@ -180,6 +214,7 @@ function render(keep){
   loadThumbs();
 }
 
+const pname=p=>p.name+(p.tail?' · '+p.tail:'');
 const wname=id=>{const w=workers.find(x=>x.id===id);return w?w.name:''};
 const allTasks=()=>db.filter(p=>p.status!=='done').flatMap(p=>p.tasks.map(t=>({t,p}))).concat(tasks.map(t=>({t,p:null})));
 const findTask=id=>{for(const p of db){const t=p.tasks.find(x=>x.id===id);if(t)return{t,p,list:p.tasks}}const t=tasks.find(x=>x.id===id);return t?{t,p:null,list:tasks}:null};
@@ -195,11 +230,12 @@ function dueLabel(t){
 }
 function taskRow({t,p}){
   const w=wname(t.w);
-  return `<div class="card trow ${t.urgent&&!t.done?'urg':''} ${t.done?'done':''}">
+  return `<div class="swrap" data-id="${t.id}"><div class="swbg"><span>${t.done?'↩ החזר':'✔ בוצע'}</span><span>${t.done?'↩ החזר':'✔ בוצע'}</span></div>
+  <div class="card trow ${t.urgent&&!t.done?'urg':''} ${t.done?'done':''}">
     <input type="checkbox" data-act="ttoggle" data-id="${t.id}" ${t.done?'checked':''}>
-    <div class="tb" data-act="tedit" data-id="${t.id}"><div class="tt">${esc(t.t)}</div>
-      <div class="tm">${t.urgent&&!t.done?'<span class="pill late">דחוף</span>':''}${dueLabel(t)}${w?`<span class="pill wk">${esc(w)}</span>`:''}${p?`<span class="pill pr" data-act="open" data-id="${p.id}">${esc(p.name)}</span>`:''}</div></div>
-  </div>`;
+    <div class="tb" data-act="tedit" data-id="${t.id}"><div class="tt">${esc(t.t)}</div>${t.note?`<div class="tn">${esc(t.note)}</div>`:''}
+      <div class="tm">${t.urgent&&!t.done?'<span class="pill late">דחוף</span>':''}${dueLabel(t)}${w?`<span class="pill wk">${esc(w)}</span>`:''}${p?`<span class="pill pr" data-act="open" data-id="${p.id}">${esc(pname(p))}</span>`:''}</div></div>
+  </div></div>`;
 }
 function tasksView(){
   const fw=window._tw||'';
@@ -218,26 +254,27 @@ function workersView(A){
   (workers.length?workers.map(w=>{
     const ps=A.filter(p=>p.workers.includes(w.id));
     return `<div class="card"><div class="hd" style="margin:0"><b>${esc(w.name)}</b>${ps.length?`<span class="pill soon">${ps.length} פרויקטים</span>`:'<span class="pill fine">פנוי</span>'}</div>
-      ${ps.length?`<div class="chips">${ps.map(p=>`<button class="chipb" data-act="open" data-id="${p.id}">${esc(p.name)}</button>`).join('')}</div>`:''}
+      ${ps.length?`<div class="chips">${ps.map(p=>`<button class="chipb" data-act="open" data-id="${p.id}">${esc(pname(p))}</button>`).join('')}</div>`:''}
       <div style="text-align:left"><button class="del" data-act="delworker" data-id="${w.id}">מחק עובד</button></div></div>`}).join(''):'<div class="empty">עדיין אין עובדים. הוסף עובד כדי לשייך אותו לפרויקטים.</div>');
 }
 
 function homeView(){
-  const q=(window._q||'').trim(),tab=window._tab||'active',fs=window._fs||'',fp=window._fp||'',so=window._so||'new';
+  const q=(window._q||'').trim(),tab=window._tab||'active',fs=window._fs||'',fp=window._fp||'',so=window._so||'exit';
   const A=db.filter(p=>p.status!=='done'),R=db.filter(p=>p.status==='done').sort((a,b)=>(b.doneDate||'').localeCompare(a.doneDate||''));
   const late=A.filter(p=>p.exit&&p.exit<today()).length;
   const OT=allTasks().filter(x=>!x.t.done),urgN=OT.filter(x=>x.t.urgent).length,lateN=OT.filter(x=>x.t.due&&x.t.due<today()).length,hot=OT.filter(x=>x.t.urgent||(x.t.due&&x.t.due<today())).length;
   let list=(tab==='arch'?R:A).filter(p=>(!q||[p.name,p.serial,p.tail,p.purpose].join(' ').includes(q))&&(!fs||p.pstat===fs)&&(!fp||p.purpose===fp));
-  if(tab!=='arch'&&so!=='new')list=[...list].sort((a,b)=>so==='exit'?(a.exit||'9999').localeCompare(b.exit||'9999'):so==='entry'?(b.entry||'').localeCompare(a.entry||''):a.name.localeCompare(b.name,'he'));
+  if(tab!=='arch')list=[...list].sort((a,b)=>so==='exit'?((a.exit?0:1)-(b.exit?0:1))||(a.exit&&b.exit?a.exit.localeCompare(b.exit):0)||(a.entry||'').localeCompare(b.entry||''):so==='new'?(b.entry||'').localeCompare(a.entry||''):so==='entry'?(a.entry||'').localeCompare(b.entry||''):a.name.localeCompare(b.name,'he'));
   const title={active:'הפרויקטים שלי',tasks:'המשימות שלי',work:'העובדים',arch:'ארכיון'}[tab];
   const stats={
     active:`<span class="stat"><b>${A.length}</b>פעילים</span>${late?`<span class="stat"><b>${late}</b>באיחור</span>`:''}`,
     tasks:`<span class="stat"><b>${OT.length}</b>פתוחות</span>${urgN?`<span class="stat"><b>${urgN}</b>דחופות</span>`:''}${lateN?`<span class="stat"><b>${lateN}</b>באיחור</span>`:''}`,
     work:`<span class="stat"><b>${workers.length}</b>עובדים</span>`,
     arch:`<span class="stat"><b>${R.length}</b>פרויקטים שנמסרו</span>`}[tab];
-  const side=tab==='arch'?`<button class="hb" data-act="tab" data-t="active">‹ חזרה</button>`:tab==='active'?`<button class="hb" data-act="tab" data-t="arch">ארכיון${R.length?' ('+R.length+')':''}</button>`:'';
+  const prev=window._prev||'active',main=tab==='active'||tab==='tasks';
+  const side=!main?`<button class="hb" data-act="tab" data-t="${prev}">‹ חזרה</button>`:`<div class="hside">${tab==='active'?`<button class="hb" data-act="side" data-t="arch">ארכיון${R.length?' ('+R.length+')':''}</button>`:''}<button class="hb" data-act="side" data-t="work">עובדים</button></div>`;
   const head=`<div class="hero"><div class="hbar" style="margin:0 0 10px"><h1 style="margin:0">${title}</h1>${side}</div><div class="stats">${stats}</div><div class="hm" id="syncst">${syncLabel()}</div></div>`+
-  (tab==='arch'?'':`<div class="tabs">${[['active','פרויקטים'],['tasks','משימות'],['work','עובדים']].map(([k,l])=>`<button data-act="tab" data-t="${k}" class="${tab===k?'on':''}">${l}${k==='tasks'&&hot?`<b class="bdg">${hot}</b>`:''}</button>`).join('')}</div>`);
+  (!main?'':`<div class="tabs">${[['active','פרויקטים'],['tasks','משימות']].map(([k,l])=>`<button data-act="tab" data-t="${k}" class="${tab===k?'on':''}">${l}${k==='tasks'&&hot?`<b class="bdg">${hot}</b>`:''}</button>`).join('')}</div>`);
   const foot=`<div class="sec" style="text-align:center">
     <button class="ghost" data-act="cloud">סנכרון ענן</button>
     <button class="ghost" data-act="export">גיבוי</button>
@@ -248,16 +285,14 @@ function homeView(){
   if(tab==='tasks')return head+tasksView()+foot+`<button class="pri fab" data-act="tnew">+ משימה חדשה</button>`;
   return head+
   (db.length>4?`<input id="q" placeholder="חיפוש לפי שם, סידורי או זנב" value="${esc(q)}" style="margin-bottom:10px">`:'')+
-  (db.length>2?`<div class="flt">${sel('so',[['new','מיון: חדשים'],['exit','לפי יציאה'],['entry','לפי כניסה'],['name','לפי שם']],so)}${sel('fs',[['','כל הסטטוסים'],...STATUSES.map(x=>[x,x])],fs)}${sel('fp',[['','כל המטרות'],...PURPOSES.map(x=>[x,x])],fp)}</div>`:'')+
+  (db.length>2?`<div class="flt">${sel('so',[['exit','מיון: יציאה קרובה'],['new','חדשים קודם'],['entry','ישנים קודם'],['name','לפי שם']],so)}${sel('fs',[['','כל הסטטוסים'],...STATUSES.map(x=>[x,x])],fs)}${sel('fp',[['','כל המטרות'],...PURPOSES.map(x=>[x,x])],fp)}</div>`:'')+
   (list.length?list.map(p=>{
     const open=p.tasks.filter(t=>!t.done).length,ws=p.workers.map(wname).filter(Boolean).join(', '),c=SCOL[p.pstat]||'#5d6e78';
+    const fs2=d=>d?d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4):'—',dates=p.status==='done'?'נמסר '+fs2(p.doneDate):'כניסה '+fs2(p.entry)+(p.exit?' · יציאה '+fs2(p.exit):' · אין צפי'),extra=[ws&&'עובדים: '+esc(ws),open&&open+' משימות פתוחות',p.vouchers.length&&p.vouchers.length+' שוברים'].filter(Boolean).join(' · ');
     return `<button class="card proj" data-act="open" data-id="${p.id}" style="--pc:${PCOL[p.purpose]||'#0e6b86'}">
-      <div class="top"><b>${esc(p.name)}</b><span class="tag">${esc(p.purpose)}</span></div>
-      <div class="meta">זנב ${esc(p.tail)} · סידורי ${esc(p.serial)}</div>
-      <div class="meta">${p.status==='done'?'נמסר ב-'+fmt(p.doneDate):'כניסה '+fmt(p.entry)+(p.exit?' · יציאה '+fmt(p.exit):'')}</div>
-      ${p.status==='done'?'':`<div class="meta"><span class="pill" style="background:${c}1f;color:${c}">${esc(p.pstat)}</span> ${daysLeft(p)}</div>
-      <div class="meta">${ws?'עובדים: '+esc(ws)+' · ':''}${open?open+' משימות פתוחות · ':''}${p.vouchers.length} שוברים</div>`}
-    </button>`}).join(''):`<div class="empty">${tab==='arch'?'הארכיון ריק':db.length&&!A.length?'אין פרויקטים פעילים':(q||fs||fp)?'לא נמצאו פרויקטים':'עדיין אין פרויקטים.<br>לחץ על "פרויקט חדש" כדי להתחיל.'}</div>`)+
+      <div class="crow" style="flex-wrap:nowrap"><span class="pn">${esc(p.name)}</span><span class="soft">${esc(p.tail)}</span></div>
+      <div class="cb"><div class="cr"><span class="ids2" style="margin:0">סידורי <b>${esc(p.serial)}</b></span><span class="meta" style="margin-top:4px">${dates}</span>${extra?`<span class="meta">${extra}</span>`:''}</div>
+      <div class="lg2"><span class="pill st" style="background:var(--pc);color:#fff">${esc(p.purpose)}</span>${p.status==='done'?'':`<span class="pill st" style="background:${c}1f;color:${c}">${esc(p.pstat)}</span>`}${daysShort(p)}</div></div></button>`}).join(''):`<div class="empty">${tab==='arch'?'הארכיון ריק':db.length&&!A.length?'אין פרויקטים פעילים':(q||fs||fp)?'לא נמצאו פרויקטים':'עדיין אין פרויקטים.<br>לחץ על "פרויקט חדש" כדי להתחיל.'}</div>`)+
   foot+(tab==='arch'?'':`<button class="pri fab" data-act="new">+ פרויקט חדש</button>`);
 }
 
@@ -281,7 +316,7 @@ function projectView(p){
   return `<div class="hero" style="background:linear-gradient(135deg,${PCOL[p.purpose]||'#0e6b86'},#14323f)">
     <div class="hbar"><button class="hb" data-act="back">‹ חזרה</button><span class="tag" style="background:rgba(255,255,255,.2)">${esc(p.purpose)}</span></div>
     <h1>${esc(p.name)||'פרויקט'}</h1>
-    <div class="hm">זנב ${esc(p.tail)} · סידורי ${esc(p.serial)}</div>
+    <div class="ids"><span>זנב <b>${esc(p.tail)}</b></span><span>סידורי <b>${esc(p.serial)}</b></span></div>
     ${done?`<span class="badge">✔ נמסר ב-${fmt(p.doneDate)}</span>`:''}
   </div>
   <div class="card">
@@ -290,9 +325,10 @@ function projectView(p){
       <div><label>מספר סידורי</label><input data-f="serial" value="${esc(p.serial)}"></div>
       <div><label>מספר זנב</label><input data-f="tail" value="${esc(p.tail)}"></div>
       <div><label>תאריך כניסה</label><input type="date" data-f="entry" value="${p.entry}"></div>
-      <div><label>יציאה משוערת</label><input type="date" data-f="exit" value="${p.exit||''}"></div>
+      <div><label>יציאה משוערת</label><input type="date" data-f="exit" value="${p.exit||''}" ${p.noExit?'disabled':''}>
+        <label class="noex"><input type="checkbox" data-nx ${p.noExit?'checked':''}>אין צפי כרגע</label></div>
     </div>
-    <div class="dl" id="dl">${daysLeft(p)}</div>
+    <div class="dl" id="dl">${p.noExit?'<span class="pill nt">אין צפי ליציאה</span>':daysLeft(p)}</div>
     <label>מטרת הגעה</label>
     <select data-f="purpose">${PURPOSES.map(x=>`<option ${x===p.purpose?'selected':''}>${x}</option>`).join('')}</select>
     <label>פירוט נוסף</label><textarea data-f="purposeNote">${esc(p.purposeNote)}</textarea>
@@ -310,7 +346,7 @@ function projectView(p){
     <div class="card">
       ${p.tasks.length?p.tasks.map(t=>`<div class="task ${t.done?'done':''}">
         <input type="checkbox" data-act="toggle" data-id="${t.id}" ${t.done?'checked':''}>
-        <span>${esc(t.t)}<span class="tm">${t.urgent?'<span class="pill late">דחוף</span> ':''}${t.due?`<span class="pill ${!t.done&&t.due<today()?'late':'fine'}">${fmt(t.due)}</span> `:''}${t.w&&wname(t.w)?`<span class="vk">${esc(wname(t.w))}</span>`:''}</span></span>
+        <span data-act="tedit" data-id="${t.id}" style="cursor:pointer">${esc(t.t)}${t.note?`<span class="tn">${esc(t.note)}</span>`:''}<span class="tm">${t.urgent?'<span class="pill late">דחוף</span> ':''}${t.due?`<span class="pill ${!t.done&&t.due<today()?'late':'fine'}">${fmt(t.due)}</span> `:''}${t.w&&wname(t.w)?`<span class="vk">${esc(wname(t.w))}</span>`:''}</span></span>
         <button class="del" data-act="deltask" data-id="${t.id}">✕</button></div>`).join(''):'<div class="empty">אין משימות</div>'}
       <div style="margin-top:10px"><input id="newtask" placeholder="משימה חדשה">
         <div class="row3"><input type="date" id="tdue"><select id="tw"><option value="">ללא עובד</option>${workers.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select><label class="urgl"><input type="checkbox" id="turg">דחוף</label></div>
@@ -356,7 +392,7 @@ function ask(msg,label,fn){
   m._fn=fn;document.body.appendChild(m);
 }
 function taskModal(id){
-  const f=id?findTask(id):null,t=f?f.t:{t:'',due:'',w:'',urgent:false},pid=f&&f.p?f.p.id:'';
+  const f=id?findTask(id):null,t=f?f.t:{t:'',due:'',w:'',urgent:false,note:''},pid=f&&f.p?f.p.id:'';
   const m=document.createElement('div');m.className='modal';m.dataset.tid=id||'';
   m.innerHTML=`<div class="sheet"><h2>${id?'עריכת משימה':'משימה חדשה'}</h2>
     <label>תיאור המשימה</label><input id="m_t" value="${esc(t.t)}">
@@ -365,7 +401,8 @@ function taskModal(id){
       <div><label>עובד אחראי</label><select id="m_w"><option value="">ללא</option>${workers.map(w=>`<option value="${w.id}" ${w.id===t.w?'selected':''}>${esc(w.name)}</option>`).join('')}</select></div>
     </div>
     <label class="urgl" style="margin-top:14px"><input type="checkbox" id="m_u" ${t.urgent?'checked':''}>דחוף</label>
-    <label>שייך לפרויקט (לא חובה)</label><select id="m_p"><option value="">ללא פרויקט</option>${db.filter(p=>p.status!=='done'||p.id===pid).map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+    <label>הערה / תת-משימה (לא חובה)</label><textarea id="m_n" placeholder="לדוגמה: ממתין לאישור, להביא א' ב' ג'">${esc(t.note||'')}</textarea>
+    <label>שייך לפרויקט (לא חובה)</label><select id="m_p"><option value="">ללא פרויקט</option>${db.filter(p=>p.status!=='done'||p.id===pid).map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(pname(p))}</option>`).join('')}</select>
     <div class="row2" style="margin-top:16px">${id?'<button class="del" data-act="tdel">מחק</button>':'<button data-act="cancel">ביטול</button>'}<button class="pri" data-act="tsave">שמור</button></div>
     ${id?'<button data-act="cancel" style="width:100%;margin-top:8px">ביטול</button>':''}
   </div>`;
@@ -387,7 +424,7 @@ function newModal(){
 }
 function createProject(){
   const g=id=>$('#'+id).value.trim();
-  const p={id:uid(),name:g('n_name'),serial:g('n_serial'),tail:g('n_tail'),entry:g('n_entry'),exit:'',purpose:g('n_purpose'),purposeNote:'',status:'active',pstat:STATUSES[0],workers:[],log:[],doneDate:'',vouchers:[],notes:[],tasks:[],files:[]};
+  const p={id:uid(),name:g('n_name'),serial:g('n_serial'),tail:g('n_tail'),entry:g('n_entry'),exit:'',purpose:g('n_purpose'),purposeNote:'',status:'active',pstat:DEFSTAT,workers:[],log:[],doneDate:'',vouchers:[],notes:[],tasks:[],files:[]};
   if(!p.name||!p.serial||!p.tail||!p.entry){alert('יש למלא שם, מספר סידורי, מספר זנב ותאריך כניסה');return}
   db.unshift(p);save();closeAll();window._tab='active';location.hash=p.id;
 }
@@ -470,7 +507,7 @@ document.addEventListener('input',e=>{
   const t=e.target,p=cur();
   if(t.id==='q'){window._q=t.value;const pos=t.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos);return}
   if(!p)return;
-  if(t.dataset.f){p[t.dataset.f]=t.value;save();if(t.dataset.f==='exit')$('#dl').innerHTML=daysLeft(p);return}
+  if(t.dataset.f){p[t.dataset.f]=t.value;save();if(t.dataset.f==='exit'){if(t.value)p.noExit=false;$('#dl').innerHTML=daysLeft(p)}return}
   if(t.dataset.v){
     const v=p.vouchers.find(x=>x.id===t.dataset.v),k=t.dataset.k;
     if(k==='desc')t.value=t.value.replace(/[^\p{L}\p{N}\s\-\/.,"'()]/gu,'').slice(0,80);
@@ -490,6 +527,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('change',async e=>{
   const t=e.target;
+  if(t.dataset&&t.dataset.nx!==undefined){const p=cur();if(p){p.noExit=t.checked;if(t.checked)p.exit='';save();render(true)}return}
   if(t.dataset&&t.dataset.flt){window['_'+t.dataset.flt]=t.value;render();return}
   if(t.dataset&&t.dataset.f==='pstat'){const p=cur();if(p){addLog(p,'סטטוס שונה ל-'+t.value);save();render(true)}return}
   if(t.id==='file'){
@@ -509,8 +547,39 @@ document.addEventListener('change',async e=>{
   }
 });
 document.addEventListener('click',e=>{
+  if(Date.now()-(window._swAt||0)<450){e.stopPropagation();e.preventDefault();return}
   const b=e.target.closest('[data-act]');if(b)act(b.dataset.act,b);
+},true);
+
+/* swipe a task left/right to mark it done */
+let sw=null;
+document.addEventListener('pointerdown',e=>{
+  const w=e.target.closest('.swrap');if(!w||e.target.closest('input,button,select'))return;
+  sw={w,c:w.querySelector('.card'),x:e.clientX,y:e.clientY,dx:0,on:false,id:e.pointerId};
 });
+document.addEventListener('pointermove',e=>{
+  if(!sw||e.pointerId!==sw.id)return;
+  const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+  if(!sw.on){
+    if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){sw=null;return}
+    if(Math.abs(dx)<12)return;
+    sw.on=true;try{sw.c.setPointerCapture(e.pointerId)}catch(_){}
+  }
+  sw.dx=dx;sw.c.style.transform=`translateX(${dx}px)`;
+  sw.w.classList.toggle('go',Math.abs(dx)>90);
+});
+const swEnd=e=>{
+  if(!sw||e.pointerId!==sw.id)return;
+  const x=sw;sw=null;if(!x.on)return;
+  window._swAt=Date.now();
+  x.c.style.transition='transform .18s';
+  if(e.type==='pointerup'&&Math.abs(x.dx)>90){
+    x.c.style.transform=`translateX(${x.dx>0?'110%':'-110%'})`;
+    setTimeout(()=>act('ttoggle',{dataset:{id:x.w.dataset.id}}),170);
+  }else x.c.style.transform='';
+};
+document.addEventListener('pointerup',swEnd);
+document.addEventListener('pointercancel',swEnd);
 
 function act(a,b){
   const p=cur(),id=b.dataset&&b.dataset.id;
@@ -520,6 +589,7 @@ function act(a,b){
     case 'askok':{const m=b.closest('.modal'),fn=m._fn;m.remove();fn&&fn();return}
     case 'create':return createProject();
     case 'tab':window._tab=b.dataset.t;render();return;
+    case 'side':{const c=window._tab||'active';window._prev=(c==='active'||c==='tasks')?c:'active';window._tab=b.dataset.t;render();return}
     case 'tnew':return taskModal();
     case 'tedit':return taskModal(id);
     case 'tshowdone':window._sd=!window._sd;render(true);return;
@@ -528,7 +598,7 @@ function act(a,b){
     case 'tsave':{
       const m=b.closest('.modal'),tid=m.dataset.tid,txt=$('#m_t').value.trim();
       if(!txt){alert('יש לכתוב תיאור למשימה');return}
-      const v={t:txt,due:$('#m_d').value,w:$('#m_w').value,urgent:$('#m_u').checked},pid=$('#m_p').value;
+      const v={t:txt,due:$('#m_d').value,w:$('#m_w').value,urgent:$('#m_u').checked,note:$('#m_n').value.trim()},pid=$('#m_p').value;
       const target=pid?db.find(x=>x.id===pid).tasks:tasks;
       if(tid){const f=findTask(tid);Object.assign(f.t,v);if(f.list!==target){f.list.splice(f.list.indexOf(f.t),1);target.push(f.t)}}
       else target.push({id:uid(),done:false,...v});

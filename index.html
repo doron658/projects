@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>מעקב פרויקטים</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0e6b86">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
 :root{--bg:#f5f8fa;--card:#fff;--ink:#14232b;--mute:#5d6e78;--line:#e1e8ec;--acc:#0e6b86;--deep:#14323f;--bad:#c0392b;--warn:#b7791f;--ok:#2f855a;--chip:#eaf2f5;color-scheme:light;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
-html,body{margin:0}
+html,body{margin:0;touch-action:pan-y;overflow-x:hidden}
 body{background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.45}
 #app{max-width:640px;margin:0 auto;padding:12px 14px 100px}
 h2{font-size:17px;margin:0;padding-inline-start:10px;border-inline-start:4px solid var(--acc)}
@@ -76,8 +76,8 @@ ul.notes li div{display:flex;justify-content:space-between;gap:6px;align-items:f
 .th img{width:100%;height:100%;object-fit:cover;display:block}
 .fl{grid-column:1/-1;text-align:right;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fab{position:fixed;inset-inline-start:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 6px 16px rgba(14,107,134,.4);padding:14px 22px;border-radius:30px}
-.modal{position:fixed;inset:0;background:rgba(10,25,32,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
-.modal .sheet{background:var(--bg);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+.modal{position:fixed;left:0;right:0;top:var(--vt,0px);height:var(--vh,100%);background:rgba(10,25,32,.55);display:flex;align-items:flex-end;justify-content:center;z-index:1000}
+.modal .sheet{background:var(--bg);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:100%;overflow:auto;overscroll-behavior:contain}
 .modal.mid{align-items:center}.modal.mid .sheet{border-radius:20px;margin:16px}
 .modal img.big{width:100%;max-height:65vh;object-fit:contain;border-radius:12px;margin-bottom:10px}
 .hint{font-size:12px;color:var(--mute);margin-top:3px}
@@ -129,7 +129,7 @@ ul.notes li div{display:flex;justify-content:space-between;gap:6px;align-items:f
 .noex{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:13px;color:var(--ink)}
 .noex input{width:18px;height:18px;accent-color:var(--acc)}
 .tn{display:block;font-size:14.5px;color:#34505c;font-weight:500;margin:4px 0 2px;padding-inline-start:8px;border-inline-start:3px solid #b9cdd5;white-space:pre-line;line-height:1.4}
-.swrap{position:relative;margin-bottom:10px;border-radius:16px;overflow:hidden;background:#c9d6dc;user-select:none;-webkit-user-select:none}
+.swrap{isolation:isolate;position:relative;margin-bottom:10px;border-radius:16px;overflow:hidden;background:#c9d6dc;user-select:none;-webkit-user-select:none}
 .swrap .card{margin:0;touch-action:pan-y;position:relative;z-index:1}
 .swbg{pointer-events:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:0 22px;opacity:0;font-weight:700;color:#fff;background:#2f855a;font-size:16px}
 .swrap.back .swbg{background:#718793}
@@ -408,7 +408,7 @@ function taskModal(id){
     <div class="row2" style="margin-top:16px">${id?'<button class="del" data-act="tdel">מחק</button>':'<button data-act="cancel">ביטול</button>'}<button class="pri" data-act="tsave">שמור</button></div>
     ${id?'<button data-act="cancel" style="width:100%;margin-top:8px">ביטול</button>':''}
   </div>`;
-  document.body.appendChild(m);$('#m_t').focus();
+  document.body.appendChild(m);
 }
 function newModal(){
   const m=document.createElement('div');m.className='modal';
@@ -422,7 +422,7 @@ function newModal(){
     <label>מטרת הגעה</label><select id="n_purpose">${PURPOSES.map(x=>`<option>${x}</option>`).join('')}</select>
     <div class="row2" style="margin-top:16px"><button data-act="cancel">ביטול</button><button class="pri" data-act="create">פתח פרויקט</button></div>
   </div>`;
-  document.body.appendChild(m);$('#n_name').focus();
+  document.body.appendChild(m);
 }
 function createProject(){
   const g=id=>$('#'+id).value.trim();
@@ -669,6 +669,10 @@ try{
   const a=document.createElement('link');a.rel='apple-touch-icon';a.href=icon;document.head.appendChild(a);
 }catch(e){}
 
+/* no pinch-zoom: scroll only */
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+if(window.visualViewport){const u=()=>{const v=visualViewport,r=document.documentElement.style;r.setProperty('--vh',v.height+'px');r.setProperty('--vt',v.offsetTop+'px')};visualViewport.addEventListener('resize',u);visualViewport.addEventListener('scroll',u);u()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 initCloud();
 render();

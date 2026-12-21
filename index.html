@@ -40,7 +40,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .tabs button{flex:1;background:none;padding:9px;color:var(--mute)}
 .tabs button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:700;color:var(--acc)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(20,35,43,.05),0 6px 16px rgba(20,35,43,.04)}
-.proj{display:block;width:100%;text-align:right;color:var(--ink);}
+.proj{display:block;width:100%;text-align:right;color:var(--ink);border-inline-start:5px solid var(--pc,var(--acc))}
 .proj .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .proj b{font-size:18px}
 .meta{color:var(--mute);font-size:14px;margin-top:4px}
@@ -102,7 +102,7 @@ ul.notes li div{display:flex;justify-content:space-between;gap:6px;align-items:f
 .trow .tb{flex:1;min-width:0;cursor:pointer}
 .trow .tt{font-size:16px;font-weight:500;word-break:break-word}
 .trow.done .tt{text-decoration:line-through;color:var(--mute)}
-.trow.done{opacity:.75}
+.trow.done .tb{opacity:.65}
 .trow .tm{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .pill.nt{background:var(--chip);color:var(--mute)}
 .pill.pr{background:#e4f1f6;color:var(--acc);cursor:pointer}
@@ -115,7 +115,7 @@ ul.notes li div{display:flex;justify-content:space-between;gap:6px;align-items:f
 .hero .ids b{color:#fff}
 .nm{display:inline-block;max-width:70%;border:2px solid var(--pc);background:#fff;background:color-mix(in srgb,var(--pc) 9%,#fff);border-radius:10px;padding:1px 12px;font-size:20px;font-weight:700;line-height:1.35}
 .crow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.pill.st{font-size:12px;white-space:normal;text-align:center;max-width:46%;line-height:1.25;padding:3px 10px}
+.pill.st{background:#e9eff2;color:#3d5058;font-weight:500;font-size:12px;white-space:normal;text-align:center;max-width:46%;line-height:1.25;padding:3px 10px}
 .pn{font-size:21px;font-weight:700;min-width:0;word-break:break-word}
 .soft{flex:none;display:inline-block;border:2px solid var(--pc);background:#fff;background:color-mix(in srgb,var(--pc) 10%,#fff);color:var(--pc);border-radius:9px;padding:1px 11px;font-weight:700;font-size:18px;letter-spacing:.5px;direction:ltr;unicode-bidi:plaintext}
 .cb{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:4px}
@@ -128,11 +128,13 @@ ul.notes li div{display:flex;justify-content:space-between;gap:6px;align-items:f
 .hside .hb{font-size:14px;padding:7px 11px}
 .noex{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:13px;color:var(--ink)}
 .noex input{width:18px;height:18px;accent-color:var(--acc)}
-.tn{display:block;font-size:13px;color:var(--mute);font-weight:400;margin-top:2px;white-space:pre-line}
+.tn{display:block;font-size:14.5px;color:#34505c;font-weight:500;margin:4px 0 2px;padding-inline-start:8px;border-inline-start:3px solid #b9cdd5;white-space:pre-line;line-height:1.4}
 .swrap{position:relative;margin-bottom:10px;border-radius:16px;overflow:hidden;background:#c9d6dc;user-select:none;-webkit-user-select:none}
 .swrap .card{margin:0;touch-action:pan-y;position:relative;z-index:1}
-.swbg{pointer-events:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-weight:700;color:#fff;background:#2f855a;font-size:16px}
+.swbg{pointer-events:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:0 22px;opacity:0;font-weight:700;color:#fff;background:#2f855a;font-size:16px}
 .swrap.back .swbg{background:#718793}
+.swrap.sw .swbg{opacity:1}
+.swrap.dr .swbg{justify-content:flex-end}
 .swrap.go .swbg{filter:brightness(.92)}
 </style>
 </head>
@@ -230,7 +232,7 @@ function dueLabel(t){
 }
 function taskRow({t,p}){
   const w=wname(t.w);
-  return `<div class="swrap" data-id="${t.id}"><div class="swbg"><span>${t.done?'↩ החזר':'✔ בוצע'}</span><span>${t.done?'↩ החזר':'✔ בוצע'}</span></div>
+  return `<div class="swrap ${t.done?'back':''}" data-id="${t.id}"><div class="swbg"><span>${t.done?'↩ החזר':'✔ בוצע'}</span></div>
   <div class="card trow ${t.urgent&&!t.done?'urg':''} ${t.done?'done':''}">
     <input type="checkbox" data-act="ttoggle" data-id="${t.id}" ${t.done?'checked':''}>
     <div class="tb" data-act="tedit" data-id="${t.id}"><div class="tt">${esc(t.t)}</div>${t.note?`<div class="tn">${esc(t.note)}</div>`:''}
@@ -292,7 +294,7 @@ function homeView(){
     return `<button class="card proj" data-act="open" data-id="${p.id}" style="--pc:${PCOL[p.purpose]||'#0e6b86'}">
       <div class="crow" style="flex-wrap:nowrap"><span class="pn">${esc(p.name)}</span><span class="soft">${esc(p.tail)}</span></div>
       <div class="cb"><div class="cr"><span class="ids2" style="margin:0">סידורי <b>${esc(p.serial)}</b></span><span class="meta" style="margin-top:4px">${dates}</span>${extra?`<span class="meta">${extra}</span>`:''}</div>
-      <div class="lg2"><span class="pill st" style="background:var(--pc);color:#fff">${esc(p.purpose)}</span>${p.status==='done'?'':`<span class="pill st" style="background:${c}1f;color:${c}">${esc(p.pstat)}</span>`}${daysShort(p)}</div></div></button>`}).join(''):`<div class="empty">${tab==='arch'?'הארכיון ריק':db.length&&!A.length?'אין פרויקטים פעילים':(q||fs||fp)?'לא נמצאו פרויקטים':'עדיין אין פרויקטים.<br>לחץ על "פרויקט חדש" כדי להתחיל.'}</div>`)+
+      <div class="lg2"><span class="pill st">${esc(p.purpose)}</span>${p.status==='done'?'':`<span class="pill st">${esc(p.pstat)}</span>`}${daysShort(p)}</div></div></button>`}).join(''):`<div class="empty">${tab==='arch'?'הארכיון ריק':db.length&&!A.length?'אין פרויקטים פעילים':(q||fs||fp)?'לא נמצאו פרויקטים':'עדיין אין פרויקטים.<br>לחץ על "פרויקט חדש" כדי להתחיל.'}</div>`)+
   foot+(tab==='arch'?'':`<button class="pri fab" data-act="new">+ פרויקט חדש</button>`);
 }
 
@@ -566,11 +568,13 @@ document.addEventListener('pointermove',e=>{
     sw.on=true;try{sw.c.setPointerCapture(e.pointerId)}catch(_){}
   }
   sw.dx=dx;sw.c.style.transform=`translateX(${dx}px)`;
+  sw.w.classList.add('sw');sw.w.classList.toggle('dr',dx>0);
   sw.w.classList.toggle('go',Math.abs(dx)>90);
 });
 const swEnd=e=>{
   if(!sw||e.pointerId!==sw.id)return;
   const x=sw;sw=null;if(!x.on)return;
+  setTimeout(()=>x.w.classList.remove('sw'),200);
   window._swAt=Date.now();
   x.c.style.transition='transform .18s';
   if(e.type==='pointerup'&&Math.abs(x.dx)>90){

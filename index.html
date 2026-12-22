@@ -192,6 +192,7 @@ const migrate=()=>{db.forEach(p=>{p.status=p.status||'active';p.pstat=STATUSES.i
 let ME={role:'personal',wid:'',email:'',name:''};
 const canDel=()=>ME.role!=='lead'&&ME.role!=='none'&&ME.role!=='unverified';
 const isMgrUI=()=>canDel();
+const taskLeadOpts=()=>isMgrUI()?leadOpts():workers.filter(w=>w.kind==='lead');
 const leadOpts=()=>{const l=workers.filter(w=>w.kind==='lead'||w.kind==='mgr');return l.length?l:workers};
 function promote(wid){
   const f=t=>{if(!t.lead&&(t.ws||[]).includes(wid)){t.lead=wid;t.ws=t.ws.filter(x=>x!==wid)}};
@@ -470,7 +471,7 @@ function projectView(p){
         <span data-act="tedit" data-id="${t.id}" style="cursor:pointer">${esc(t.t)}${t.note?`<span class="tn">${esc(t.note)}</span>`:''}${t.done&&t.doneNote?`<span class="dn">✔ ${esc(t.doneNote)}</span>`:''}<span class="tm">${t.urgent?'<span class="pill late">דחוף</span> ':''}${t.due?`<span class="pill ${!t.done&&t.due<today()?'late':'fine'}">${fmt(t.due)}</span> `:''}${stuckPill(t)} ${wname(t.lead)?`<span class="vk">מוביל: ${esc(wname(t.lead))}</span> `:''}${wsNames(t.ws)?`<span class="vk">· ${esc(wsNames(t.ws))}</span>`:''}</span></span>
         ${canDel()?`<button class="del" data-act="deltask" data-id="${t.id}">✕</button>`:''}</div>`).join(''):'<div class="empty">אין משימות</div>'}
       <div style="margin-top:10px"><input id="newtask" placeholder="משימה חדשה">
-        <div class="row3"><input type="date" id="tdue"><select id="tw"><option value="">ללא מוביל</option>${leadOpts().map(w=>`<option value="${w.id}" ${w.id===(p.lead||ME.wid)?'selected':''}>${esc(w.name)}</option>`).join('')}</select><label class="urgl"><input type="checkbox" id="turg">דחוף</label></div>
+        <div class="row3"><input type="date" id="tdue"><select id="tw">${isMgrUI()?'<option value="">ללא מוביל</option>':''}${taskLeadOpts().map(w=>`<option value="${w.id}" ${w.id===(isMgrUI()?(p.lead||ME.wid):ME.wid)?'selected':''}>${esc(w.name)}</option>`).join('')}</select><label class="urgl"><input type="checkbox" id="turg">דחוף</label></div>
         <button class="pri" data-act="addtask" style="width:100%;margin-top:8px">הוסף משימה</button></div>
     </div>
   </div>
@@ -516,13 +517,13 @@ function ask(msg,label,fn){
 }
 function taskModal(id){
   const f=id?findTask(id):null,t=f?f.t:{t:'',due:'',lead:ME.role==='lead'?ME.wid:'',ws:[],urgent:false,note:'',stuck:''},pid=f&&f.p?f.p.id:(cur()?cur().id:'');
-  const mt=id&&TEAM.meta['tasks/'+id],upd=mt&&mt.by?`<div class="hint" style="margin-top:10px">עודכן לאחרונה: ${esc(mt.by)}${mt.at&&mt.at.toDate?' · '+fmtDT(mt.at.toDate()):''}</div>`:'';
+  const mt=id&&(TEAM.meta['tasks/'+id]||TEAM.meta['mtasks/'+id]),upd=mt&&mt.by?`<div class="hint" style="margin-top:10px">עודכן לאחרונה: ${esc(mt.by)}${mt.at&&mt.at.toDate?' · '+fmtDT(mt.at.toDate()):''}</div>`:'';
   const m=document.createElement('div');m.className='modal';m.dataset.tid=id||'';
   m.innerHTML=`<div class="sheet"><h2>${id?'עריכת משימה':'משימה חדשה'}</h2>
     <label>תיאור המשימה</label><input id="m_t" value="${esc(t.t)}">
     <div class="row2">
       <div><label>תאריך</label><input type="date" id="m_d" value="${t.due||''}"></div>
-      <div><label>מוביל (איש קבע)</label><select id="m_l"><option value="">ללא</option>${leadOpts().map(w=>`<option value="${w.id}" ${w.id===t.lead?'selected':''}>${esc(w.name)}</option>`).join('')}</select></div>
+      <div><label>מוביל (איש קבע)</label><select id="m_l">${isMgrUI()?'<option value="">ללא</option>':''}${taskLeadOpts().map(w=>`<option value="${w.id}" ${w.id===t.lead?'selected':''}>${esc(w.name)}</option>`).join('')}</select></div>
     </div>
     ${workers.length?`<label>עובדים תחתיו</label><div class="chips">${workers.filter(w=>w.kind!=='mgr').map(w=>`<button class="wchip ${(t.ws||[]).includes(w.id)?'on':''}" data-act="mtw" data-id="${w.id}">${esc(w.name)}</button>`).join('')}</div>`:''}
     ${id?`<label>מה תוקע</label><input id="m_s" value="${esc(t.stuck||'')}" placeholder="לדוגמה: ממתין לחלק, ממתין לאישור">`:''}
@@ -590,7 +591,7 @@ function shareProject(p){const t=shareText(p);if(navigator.share)navigator.share
 const FIREBASE_CONFIG=null;
 let fb=null;
 const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
-const TB='teams/main',TCOLS=['projects','tasks','workers','events'],BKEY='proj_team_base_';
+const TB='teams/main',TCOLS=['projects','tasks','mtasks','workers','events'],BKEY='proj_team_base_';
 const TEAM={oldRules:false,on:false,unsub:[],base:null,saved:null,pending:{},meta:{},access:{},orph:[],cfg:null,err:''};
 const loadScript=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
 function setSync(v){window._sync=v;const e=$('#syncst');if(e)e.textContent=syncLabel()}
@@ -605,12 +606,15 @@ function applyRemote(r){
 }
 
 /* --- team mode: local arrays <-> one document per item --- */
+/* tasks led by a career-staff lead are shared; the manager's own tasks and tasks with no lead go to mtasks, which only the manager can read */
+const sharedT=t=>{const w=workers.find(x=>x.id===t.lead);return !!w&&w.kind==='lead'};
+const myCols=()=>ME.role==='mgr'?TCOLS:TCOLS.filter(c=>c!=='mtasks');
 const canon=o=>Array.isArray(o)?'['+o.map(canon).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}':JSON.stringify(o===undefined?null:o);
 function docsOf(){
-  const D={projects:{},tasks:{},workers:{},events:{}};
-  db.forEach(p=>{const {tasks:tk,...r}=p;D.projects[p.id]=canon(r);(tk||[]).forEach(t=>{D.tasks[t.id]=canon({...t,pid:p.id})})});
-  tasks.forEach(t=>{D.tasks[t.id]=canon({...t,pid:''})});
-  TEAM.orph.forEach(t=>{D.tasks[t.id]=canon(t)});
+  const D={projects:{},tasks:{},mtasks:{},workers:{},events:{}};const TT=t=>TEAM.oldRules||sharedT(t)?D.tasks:D.mtasks;
+  db.forEach(p=>{const {tasks:tk,...r}=p;D.projects[p.id]=canon(r);(tk||[]).forEach(t=>{TT(t)[t.id]=canon({...t,pid:p.id})})});
+  tasks.forEach(t=>{TT(t)[t.id]=canon({...t,pid:''})});
+  TEAM.orph.forEach(t=>{TT(t)[t.id]=canon(t)});
   workers.forEach(w=>{D.workers[w.id]=canon(w)});
   events.forEach(e=>{D.events[e.id]=canon(e)});
   return D;
@@ -619,7 +623,7 @@ function fromDocs(M){
   const P=Object.values(M.projects).map(s=>{const p=JSON.parse(s);p.tasks=[];return p}).sort((a,b)=>b.id.localeCompare(a.id));
   const byId={};P.forEach(p=>{byId[p.id]=p});
   const S=[],O=[];
-  Object.values(M.tasks).map(s=>JSON.parse(s)).sort((a,b)=>a.id.localeCompare(b.id)).forEach(t=>{
+  Object.values({...(ME.role==='mgr'?M.mtasks||{}:{}),...M.tasks}).map(s=>JSON.parse(s)).sort((a,b)=>a.id.localeCompare(b.id)).forEach(t=>{
     const pid=t.pid||'';if(pid&&!byId[pid]){O.push(t);return}delete t.pid;(pid?byId[pid].tasks:S).push(t)});
   P.forEach(p=>p.tasks.sort((x,y)=>x.done-y.done));
   db=P;tasks=S;TEAM.orph=O;workers=Object.values(M.workers).map(s=>JSON.parse(s)).sort((a,b)=>a.id.localeCompare(b.id));
@@ -633,6 +637,7 @@ function loadBase(){try{return JSON.parse(localStorage.getItem(baseKey())||'null
 /* merge one collection: an item changed on this device since the last server copy wins, otherwise the server copy wins */
 function mergeCol(col,local,old,srv){
   const m={};let dirty=false;const mgr=ME.role==='mgr';
+  if(col==='mtasks'&&!mgr)return {m,dirty};
   new Set([...Object.keys(local),...Object.keys(old),...Object.keys(srv)]).forEach(id=>{
     const l=local[id],o=old[id],n=srv[id];
     const mine=l!==o&&!(col==='workers'&&!mgr)&&!(l===undefined&&!mgr);
@@ -641,15 +646,15 @@ function mergeCol(col,local,old,srv){
   return {m,dirty};
 }
 function onSnap(col,snap){
-  const nb={};if(snap.old){Object.assign(nb,(TEAM.base&&TEAM.base.events)||docsOf().events)}snap.docs.forEach(d=>{const x=d.data();nb[d.id]=x.v;TEAM.meta[col+'/'+d.id]={by:x.by||'',at:x.at||null}});
+  const nb={};if(snap.old){Object.assign(nb,(TEAM.base&&TEAM.base[col])||docsOf()[col])}snap.docs.forEach(d=>{const x=d.data();nb[d.id]=x.v;TEAM.meta[col+'/'+d.id]={by:x.by||'',at:x.at||null}});
   if(!TEAM.base){
     if(snap.metadata.fromCache)return;
     TEAM.pending[col]=nb;
-    if(TCOLS.some(c=>!TEAM.pending[c]))return;
+    if(myCols().some(c=>!TEAM.pending[c]))return;
     const L=docsOf(),M={},B={};let dirty=false;
-    TCOLS.forEach(c=>{const r=mergeCol(c,L[c],TEAM.saved?TEAM.saved[c]||{}:L[c],TEAM.pending[c]);M[c]=r.m;B[c]=TEAM.pending[c];dirty=dirty||r.dirty});
+    TCOLS.forEach(c=>{const r=mergeCol(c,L[c],TEAM.saved?TEAM.saved[c]||{}:L[c],TEAM.pending[c]||{});M[c]=r.m;B[c]=TEAM.pending[c]||{};dirty=dirty||r.dirty});
     TEAM.base=B;saveBase();fromDocs(M);persistLocal();
-    if(dirty)schedulePush();else setSync('ok');
+    if(dirty||ME.role==='mgr')schedulePush();else setSync('ok');
     render(true);return;
   }
   const L=docsOf(),r=mergeCol(col,L[col],TEAM.base[col]||{},nb);
@@ -663,8 +668,8 @@ async function pushTeam(){
   if(!TEAM.on||!TEAM.base||!fb)return;
   const L=docsOf(),B=TEAM.base,ops=[],by=ME.name||ME.email,mgr=ME.role==='mgr';
   for(const col of TCOLS){
-    if(col==='workers'&&!mgr)continue;
-    if(col==='events'&&TEAM.oldRules)continue;
+    if((col==='workers'||col==='mtasks')&&!mgr)continue;
+    if((col==='events'||col==='mtasks')&&TEAM.oldRules)continue;
     const bc=B[col]||(B[col]={});
     for(const [id,v] of Object.entries(L[col]))if(bc[id]!==v){ops.push(['set',col,id,v,bc[id]]);bc[id]=v}
     if(mgr)for(const id of Object.keys(bc))if(!(id in L[col])){ops.push(['del',col,id,undefined,bc[id]]);delete bc[id]}
@@ -691,9 +696,9 @@ function startTeam(){
   TEAM.on=true;TEAM.oldRules=false;TEAM.saved=loadBase();TEAM.base=null;TEAM.pending={};TEAM.err='';
   localStorage.setItem('tmode',JSON.stringify(ME));
   setSync('busy');
-  TCOLS.forEach(col=>TEAM.unsub.push(fb.fs.collection(TB+'/'+col).onSnapshot(s=>onSnap(col,s),e=>{
+  myCols().forEach(col=>TEAM.unsub.push(fb.fs.collection(TB+'/'+col).onSnapshot(s=>onSnap(col,s),e=>{
     /* rules from the first team version have no calendar: keep the calendar on this device until the rules are updated */
-    if(col==='events'&&e.code==='permission-denied'){TEAM.oldRules=true;onSnap('events',{docs:[],old:true,metadata:{fromCache:false}});softRender();return}
+    if((col==='events'||col==='mtasks')&&e.code==='permission-denied'){TEAM.oldRules=true;onSnap(col,{docs:[],old:true,metadata:{fromCache:false}});softRender();return}
     TEAM.err=e.code||e.message;setSync('err')})));
   if(ME.role==='mgr')TEAM.unsub.push(fb.fs.collection(TB+'/access').onSnapshot(s=>{TEAM.access={};s.docs.forEach(d=>{TEAM.access[d.id]=d.data()});softRender()},()=>{}));
   render(true);
@@ -775,7 +780,8 @@ service cloud.firestore {
       allow write: if mgr();
     }
     match /teams/main/{col}/{id} {
-      allow read: if (mgr() || lead()) && col in ['projects', 'tasks', 'workers', 'events'];
+      allow read: if (mgr() && col in ['projects', 'tasks', 'mtasks', 'workers', 'events'])
+        || (lead() && col in ['projects', 'tasks', 'workers', 'events']);
       allow create, update: if mgr() || (lead() && col in ['projects', 'tasks', 'events']);
       allow delete: if mgr();
     }
@@ -788,7 +794,7 @@ function rulesModal(){
     <div class="tbox"><ol><li>לוחצים <b>העתק</b>.</li><li>ב-Firebase נכנסים ל-<b>Firestore Database</b> ← לשונית <b>Rules</b>.</li><li>מוחקים את כל מה שכתוב שם, מדביקים ולוחצים <b>Publish</b>.</li></ol></div>
     <textarea id="rulestxt" class="rules" readonly>${esc(rulesText(u.uid))}</textarea>
     <div class="row2" style="margin-top:12px"><button data-act="cancel">סגור</button><button class="pri" data-act="copyrules">העתק</button></div>
-    <div class="hint">הכללים מאפשרים מחיקה רק לך. אנשי קבע שקיבלו גישה יכולים לראות, להוסיף ולעדכן, אבל לא למחוק.</div></div>`;
+    <div class="hint">הכללים מאפשרים מחיקה רק לך. אנשי קבע שקיבלו גישה יכולים לראות, להוסיף ולעדכן, אבל לא למחוק. המשימות שלך ומשימות בלי מוביל גלויות רק לך.</div></div>`;
   document.body.appendChild(m);
 }
 async function activateTeam(){
@@ -859,7 +865,7 @@ function cloudModal(){
   else{
     h+=`<p>מחובר כ-<b dir="ltr">${esc(u.email)}</b><br>${syncLabel()}${TEAM.err&&window._sync==='err'?`<br><span class="hint" dir="ltr">${esc(TEAM.err)}</span>`:''}</p>`;
     if(ME.role==='mgr'&&TEAM.oldRules)
-      h+=`<div class="tbox" style="border-color:var(--warn)"><b>צריך לעדכן את הכללים ב-Firebase</b><div class="hint" style="font-size:14px">בלי העדכון היומן נשמר רק במכשיר הזה. לוחצים על הכפתור, מעתיקים, מדביקים ב-Firestore ← Rules ולוחצים Publish. אחר כך סוגרים ופותחים את האפליקציה.</div><button class="pri" data-act="rules" style="width:100%;margin-top:8px">הצג והעתק כללים מעודכנים</button></div>`;
+      h+=`<div class="tbox" style="border-color:var(--warn)"><b>צריך לעדכן את הכללים ב-Firebase</b><div class="hint" style="font-size:14px">בלי העדכון היומן נשמר רק במכשיר הזה, והמשימות שלך עדיין גלויות לאנשי הקבע. לוחצים על הכפתור, מעתיקים, מדביקים ב-Firestore ← Rules ולוחצים Publish. אחר כך סוגרים ופותחים את האפליקציה.</div><button class="pri" data-act="rules" style="width:100%;margin-top:8px">הצג והעתק כללים מעודכנים</button></div>`;
     if(ME.role==='mgr')
       h+=`<div class="tbox"><b>מצב צוות פעיל, ואתה המנהל.</b><div class="hint" style="font-size:14px">אנשי הקבע מקבלים גישה במסך "עובדים": בוחרים "איש קבע (מוביל)", כותבים אימייל ולוחצים "תן גישה". את הקישור שולחים להם מכאן.</div>
         <button data-act="invite" style="width:100%;margin-top:8px">שלח קישור הזמנה לאנשי הקבע</button><button class="ghost" data-act="rules" style="width:100%;margin-top:4px">הצג שוב את הכללים ל-Firebase</button></div>`;

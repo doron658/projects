@@ -152,6 +152,10 @@ ul.notes li div{display:flex;justify-content:space-between;gap:6px;align-items:f
 .pill.kp{background:var(--deep);color:#fff}
 .pill.kt{background:#fff;border:1px solid var(--line);color:var(--mute)}
 .dn{display:block;font-size:14px;color:var(--ok);margin-top:4px}
+.swrap.gw{margin-bottom:6px;border-radius:12px}
+.gi.gtk{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px}
+.gi.gtk input[type=checkbox]{width:24px;height:24px;flex:none;margin-top:1px;accent-color:var(--acc)}
+.gi.gtk .tb{flex:1;min-width:0;cursor:pointer}
 .gi .tm{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .rules{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:220px}
 .tbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
@@ -348,7 +352,7 @@ function teamView(){
     const nl=ts.filter(isLateT).length+ps.filter(isLateP).length,ns=ts.filter(x=>x.t.stuck).length+ps.filter(p=>p.stuck).length;
     h+=`<div class="grp"><div class="gh"><h2>${esc(g.name)}</h2><span>${nl?`<span class="pill late">${nl} באיחור</span> `:''}${ns?`<span class="pill stk">${ns} תקועים</span> `:''}<span class="pill nt">${ps.length} פרויקטים · ${ts.length} משימות</span></span></div>`+
       (ps.length?'<div class="gsub">פרויקטים</div>':'')+ps.map(p=>`<button class="gi gp ${isLateP(p)?'late':p.stuck?'stuck':''}" data-act="open" data-id="${p.id}" style="--pc:${PCOL[p.purpose]||'#0e6b86'}"><div class="gt">📁 ${esc(pname(p))}</div><div class="tm"><span class="pill kp">פרויקט</span><span class="pill st">${esc(p.pstat)}</span>${daysShort(p)}${stuckPill(p)}${wsNames(p.workers)?`<span class="pill wk">${esc(wsNames(p.workers))}</span>`:''}</div></button>`).join('')+
-      (ts.length?'<div class="gsub">משימות</div>':'')+ts.map(x=>`<button class="gi ${isLateT(x)?'late':x.t.stuck?'stuck':''}" data-act="tedit" data-id="${x.t.id}"><div class="gt">☐ ${esc(x.t.t)}</div><div class="tm"><span class="pill kt">משימה</span>${x.t.urgent?'<span class="pill late">דחוף</span>':''}${dueLabel(x.t)}${stuckPill(x.t)}${wsNames(x.t.ws)?`<span class="pill wk">${esc(wsNames(x.t.ws))}</span>`:''}${x.p?`<span class="pill pr">${esc(pname(x.p))}</span>`:''}</div></button>`).join('')+
+      (ts.length?'<div class="gsub">משימות</div>':'')+ts.map(x=>`<div class="swrap gw" data-id="${x.t.id}"><div class="swbg"><span>✔ בוצע</span></div><div class="card gi gtk ${isLateT(x)?'late':x.t.stuck?'stuck':''}"><input type="checkbox" data-act="ttoggle" data-id="${x.t.id}"><div class="tb" data-act="tedit" data-id="${x.t.id}"><div class="gt">${esc(x.t.t)}</div><div class="tm"><span class="pill kt">משימה</span>${x.t.urgent?'<span class="pill late">דחוף</span>':''}${dueLabel(x.t)}${stuckPill(x.t)}${wsNames(x.t.ws)?`<span class="pill wk">${esc(wsNames(x.t.ws))}</span>`:''}${x.p?`<span class="pill pr">${esc(pname(x.p))}</span>`:''}</div></div></div></div>`).join('')+
       (!ts.length&&!ps.length?'<div class="hint">אין כרגע פרויקטים או משימות פתוחים</div>':'')+'</div>';
   });
   return h;
@@ -526,6 +530,7 @@ function taskModal(id){
     <label>הערה / תת-משימה</label><textarea id="m_n" placeholder="לדוגמה: להביא א' ב' ג'">${esc(t.note||'')}</textarea>
     ${id&&t.done?`<label>פירוט הביצוע</label><textarea id="m_dn">${esc(t.doneNote||'')}</textarea>`:''}
     <label>שייך לפרויקט (לא חובה)</label><select id="m_p"><option value="">ללא פרויקט</option>${db.filter(p=>p.status!=='done'||p.id===pid).map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(pname(p))}</option>`).join('')}</select>
+    ${id&&!t.done?'<button class="ok" data-act="tdone" style="margin-top:16px">✔ סמן כבוצע</button>':''}
     <div class="row2" style="margin-top:16px">${id&&canDel()?'<button class="del" data-act="tdel">מחק</button>':'<button data-act="cancel">ביטול</button>'}<button class="pri" data-act="tsave">שמור</button></div>
     ${id&&canDel()?'<button data-act="cancel" style="width:100%;margin-top:8px">ביטול</button>':''}${upd}
   </div>`;
@@ -987,6 +992,7 @@ function act(a,b){
     case 'tshowdone':window._sd=!window._sd;render(true);return;
     case 'ttoggle':case 'toggle':{const f=findTask(id);if(!f)return;if(!f.t.done){render(true);return doneModal(id)}setDone(f,false);break}
     case 'dcancel':closeTop();return;
+    case 'tdone':{const tid=b.closest('.modal').dataset.tid;act('tsave',b);if(findTask(tid)&&!document.querySelector('.modal[data-tid="'+tid+'"]'))doneModal(tid);return}
     case 'dsave':{const m=b.closest('.modal'),f=findTask(m.dataset.tid);if(f)setDone(f,true,$('#d_n').value.trim());m.remove();break}
     case 'mtw':b.classList.toggle('on');return;
     case 'enew':return evModal();

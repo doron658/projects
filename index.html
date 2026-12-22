@@ -37,7 +37,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .stat b{font-size:19px;margin-inline-end:5px}
 .badge{display:inline-block;margin-top:10px;background:#fff;color:var(--ok);font-weight:700;border-radius:20px;padding:3px 12px;font-size:14px}
 .tabs{display:flex;background:#e3ecf0;border-radius:14px;padding:4px;margin-bottom:12px}
-.tabs button{flex:1;background:none;padding:9px;color:var(--mute)}
+.tabs button{flex:1;background:none;padding:9px 4px;color:var(--mute);white-space:nowrap;font-size:15px}
 .tabs button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:700;color:var(--acc)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(20,35,43,.05),0 6px 16px rgba(20,35,43,.04)}
 .proj{display:block;width:100%;text-align:right;color:var(--ink);border-inline-start:5px solid var(--pc,var(--acc))}
@@ -145,10 +145,25 @@ ul.notes li div{display:flex;justify-content:space-between;gap:6px;align-items:f
 .gi.late{border-inline-start:6px solid var(--bad);background:#fff7f6}
 .gi.stuck{border-inline-start:6px solid var(--warn);background:#fffaf0}
 .gi .gt{font-weight:500}
+.gsub{font-size:13px;font-weight:700;color:var(--mute);margin:10px 2px 6px;letter-spacing:.3px}
+.gi.gp{background:#eef5f8;border:1.5px solid #b9d3de;border-inline-start:6px solid var(--pc,var(--acc))}
+.gi.gp .gt{font-size:17px;font-weight:700}
+.gi.gp.late{background:#fff1ef}.gi.gp.stuck{background:#fff6e6}
+.pill.kp{background:var(--deep);color:#fff}
+.pill.kt{background:#fff;border:1px solid var(--line);color:var(--mute)}
+.dn{display:block;font-size:14px;color:var(--ok);margin-top:4px}
 .gi .tm{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .rules{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:220px}
 .tbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
 .tbox ol{margin:6px 0;padding-inline-start:20px;font-size:14px}
+.cl{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:right;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;color:var(--ink)}
+.cl .cd{flex:none;width:74px;font-size:13px;color:var(--mute);padding-top:2px}
+.cl .cd.td{color:var(--acc);font-weight:700}
+.cl .cc{flex:1;min-width:0}
+.cl .tm{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.cl.ev{border-inline-start:5px solid #6b46c1}
+.pill.ev{background:#efe9fb;color:#6b46c1}
+.pill.in{background:#e0f3e8;color:var(--ok)}
 </style>
 </head>
 <body>
@@ -160,15 +175,16 @@ const PCOL={'אחזקה':'#0e6b86','תקלה':'#c0392b','הוראת שינוי':
 const STATUSES=['המתנה לעבודה','סקר מקדים','ביקורת קבלה','פירוקים','הכנה לצביעה/צביעה','סגירת פערים ע"פ נספח ממצאים','בדיקות ATP','בדיקות דרג ב\'','המתנה ללקיחה'];
 const DEFSTAT='סקר מקדים';
 const SCOL=['#8a6d3b','#5d6e78','#0e6b86','#b7791f','#c05621','#6b46c1','#2f855a','#2b6cb0','#a0556b'].reduce((o,c,i)=>(o[STATUSES[i]]=c,o),{});
-const WKEY='proj_tracker_workers',UKEY='proj_tracker_updated',TKEY='proj_tracker_tasks';
-let db=[],workers=[],tasks=[],cloudDoc=null,cloudUnsub=null,pushT=null;
+const WKEY='proj_tracker_workers',UKEY='proj_tracker_updated',TKEY='proj_tracker_tasks',EKEY='proj_tracker_events';
+let db=[],workers=[],tasks=[],events=[],cloudDoc=null,cloudUnsub=null,pushT=null;
 try{db=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){db=[]}
 try{workers=JSON.parse(localStorage.getItem(WKEY)||'[]')}catch(e){workers=[]}
 try{tasks=JSON.parse(localStorage.getItem(TKEY)||'[]')}catch(e){tasks=[]}
+try{events=JSON.parse(localStorage.getItem(EKEY)||'[]')}catch(e){events=[]}
 const KINDS={mgr:'מנהל',lead:'איש קבע (מוביל)',sol:'חייל חובה'};
 /* task: lead = מוביל (איש קבע), ws = העובדים תחתיו, stuck = מה תוקע. old field w (עובד אחראי) moves into ws */
 const migT=t=>{if(!Array.isArray(t.ws))t.ws=t.w?[t.w]:[];if('w' in t)delete t.w;t.lead=t.lead||'';t.stuck=t.stuck||'';t.note=t.note||''};
-const migrate=()=>{db.forEach(p=>{p.status=p.status||'active';p.pstat=STATUSES.includes(p.pstat)?p.pstat:DEFSTAT;p.files=p.files||[];p.vouchers=p.vouchers||[];p.workers=p.workers||[];p.log=p.log||[];p.notes=p.notes||[];p.tasks=p.tasks||[];p.lead=p.lead||'';p.stuck=p.stuck||'';p.vouchers.forEach(v=>{v.desc=v.desc||''});p.tasks.forEach(migT)});tasks.forEach(migT);workers.forEach(w=>{w.kind=w.kind||'sol'})};
+const migrate=()=>{db.forEach(p=>{p.status=p.status||'active';p.pstat=STATUSES.includes(p.pstat)?p.pstat:DEFSTAT;p.files=p.files||[];p.vouchers=p.vouchers||[];p.workers=p.workers||[];p.log=p.log||[];p.notes=p.notes||[];p.tasks=p.tasks||[];p.lead=p.lead||'';p.stuck=p.stuck||'';p.vouchers.forEach(v=>{v.desc=v.desc||''});p.tasks.forEach(migT)});tasks.forEach(migT);workers.forEach(w=>{w.kind=w.kind||'sol'});events.forEach(e=>{e.t=e.t||'';e.to=e.to||'';e.note=e.note||''})};
 let ME={role:'personal',wid:'',email:'',name:''};
 const canDel=()=>ME.role!=='lead'&&ME.role!=='none'&&ME.role!=='unverified';
 const isMgrUI=()=>canDel();
@@ -180,7 +196,7 @@ function promote(wid){
 migrate();
 if(!localStorage.getItem(UKEY)&&db.length)localStorage.setItem(UKEY,Date.now());
 const stamp=()=>+localStorage.getItem(UKEY)||0;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(WKEY,JSON.stringify(workers));localStorage.setItem(TKEY,JSON.stringify(tasks));localStorage.setItem(UKEY,Date.now())}catch(e){alert('לא ניתן לשמור נתונים במכשיר')}schedulePush()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(WKEY,JSON.stringify(workers));localStorage.setItem(TKEY,JSON.stringify(tasks));localStorage.setItem(EKEY,JSON.stringify(events));localStorage.setItem(UKEY,Date.now())}catch(e){alert('לא ניתן לשמור נתונים במכשיר')}schedulePush()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=d=>d?d.split('-').reverse().join('/'):'—';
@@ -261,14 +277,14 @@ function taskRow({t,p}){
   return `<div class="swrap ${t.done?'back':''}" data-id="${t.id}"><div class="swbg"><span>${t.done?'↩ החזר':'✔ בוצע'}</span></div>
   <div class="card trow ${t.urgent&&!t.done?'urg':''} ${t.stuck&&!t.done&&!t.urgent?'stuck':''} ${t.done?'done':''}">
     <input type="checkbox" data-act="ttoggle" data-id="${t.id}" ${t.done?'checked':''}>
-    <div class="tb" data-act="tedit" data-id="${t.id}"><div class="tt">${esc(t.t)}</div>${t.note?`<div class="tn">${esc(t.note)}</div>`:''}
+    <div class="tb" data-act="tedit" data-id="${t.id}"><div class="tt">${esc(t.t)}</div>${t.note?`<div class="tn">${esc(t.note)}</div>`:''}${t.done&&t.doneNote?`<div class="dn">✔ ${esc(t.doneNote)}</div>`:''}
       <div class="tm">${t.urgent&&!t.done?'<span class="pill late">דחוף</span>':''}${dueLabel(t)}${stuckPill(t)}${peoplePills(t)}${p?`<span class="pill pr" data-act="open" data-id="${p.id}">${esc(pname(p))}</span>`:''}</div></div>
   </div></div>`;
 }
 function tasksView(){
   const fw=window._tw!==undefined?window._tw:(ME.role==='lead'&&ME.wid?'me':''),fid=fw==='me'?ME.wid:fw;
   let L=allTasks().filter(x=>!fw||(fw==='none'?!x.t.lead&&!x.t.ws.length:x.t.lead===fid||x.t.ws.includes(fid)));
-  const open=L.filter(x=>!x.t.done).sort(tcmp),done=L.filter(x=>x.t.done).sort((a,b)=>(b.t.due||'').localeCompare(a.t.due||''));
+  const open=L.filter(x=>!x.t.done).sort(tcmp),done=L.filter(x=>x.t.done).sort((a,b)=>(b.t.doneAt||0)-(a.t.doneAt||0));
   const filt=workers.length?`<div style="margin-bottom:10px">${sel('tw',[['','כל המשימות'],...(ME.wid?[['me','שלי']]:[]),...workers.map(w=>[w.id,esc(w.name)]),['none','ללא מוביל ועובדים']],fw)}</div>`:'';
   return filt+
     (open.length?open.map(taskRow).join(''):`<div class="empty">${fw?'אין משימות פתוחות לעובד הזה':'אין משימות פתוחות.<br>לחץ על "משימה חדשה" כדי להוסיף.'}</div>`)+
@@ -277,6 +293,47 @@ function tasksView(){
 const syncLabel=()=>({off:'☁ לא מחובר לענן',ok:'☁ מסונכרן',busy:'☁ מסנכרן...',err:'☁ שגיאת סנכרון',unv:'☁ ממתין לאימות המייל',noacc:'☁ אין עדיין גישה לצוות'}[window._sync||'off'])+(ME.role==='mgr'?' · מצב צוות · מנהל':ME.role==='lead'?' · מצב צוות'+(ME.name?' · '+ME.name:''):'');
 const sel=(k,o,v)=>`<select data-flt="${k}">${o.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${b}</option>`).join('')}</select>`;
 
+const DOW=['א','ב','ג','ד','ה','ו','ש'];
+const addD=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const wkStart=d=>addD(d,-new Date(d+'T12:00:00').getDay());
+const dshort=d=>d?d.slice(8)+'/'+d.slice(5,7):'';
+const dlabel=d=>{const t=today();return d===t?'היום':d===addD(t,1)?'מחר':"יום "+DOW[new Date(d+'T12:00:00').getDay()]+"' "+dshort(d)};
+const evEnd=e=>e.to&&e.to>e.from?e.to:e.from;
+function calItems(from){
+  const L=[];
+  db.filter(p=>p.status!=='done').forEach(p=>{if(p.entry&&p.entry>=from)L.push({d:p.entry,k:'in',p});if(p.exit&&p.exit>=from)L.push({d:p.exit,k:'out',p})});
+  events.forEach(e=>{if(!e.from||evEnd(e)<from)return;L.push({d:e.from<from?from:e.from,k:'ev',e})});
+  return L.sort((a,b)=>a.d.localeCompare(b.d)||(a.k==='ev'?-1:b.k==='ev'?1:0));
+}
+function calRow(x){
+  const t=today(),td=x.d===t?' td':'';
+  if(x.k==='ev'){const e=x.e,end=evEnd(e),rng=end!==e.from?(e.from<x.d?'עד '+dshort(end):dshort(e.from)+'–'+dshort(end)):'';
+    return `<button class="cl ev" data-act="eedit" data-id="${e.id}"><span class="cd${td}">${dlabel(x.d)}</span><span class="cc"><b>${esc(e.t)}</b><span class="tm"><span class="pill ev">תאריך מיוחד</span>${rng?`<span class="pill nt">${rng}</span>`:''}</span>${e.note?`<span class="tn">${esc(e.note)}</span>`:''}</span></button>`}
+  const p=x.p,late=x.k==='out'&&x.d<t;
+  return `<button class="cl" data-act="open" data-id="${p.id}" style="border-inline-start:5px solid ${PCOL[p.purpose]||'#0e6b86'}"><span class="cd${td}">${dlabel(x.d)}</span><span class="cc"><b>${esc(pname(p))}</b><span class="tm">${x.k==='in'?'<span class="pill in">כניסה</span>':`<span class="pill ${late?'late':'soon'}">יציאה${late?' · באיחור':''}</span>`}<span class="pill st">${esc(p.pstat)}</span>${wname(p.lead)?`<span class="pill ld">${esc(wname(p.lead))}</span>`:''}</span></span></button>`;
+}
+function calView(){
+  const t=today(),w0=wkStart(t),past=!!window._cp,from=past?addD(w0,-28):w0;
+  const lateP=past?[]:db.filter(p=>p.status!=='done'&&p.exit&&p.exit<w0).sort((a,b)=>a.exit.localeCompare(b.exit));
+  const L=calItems(from),G={};L.forEach(x=>{const k=wkStart(x.d);(G[k]=G[k]||[]).push(x)});
+  const wt=ws=>ws===w0?'השבוע':ws===addD(w0,7)?'שבוע הבא':ws===addD(w0,-7)?'שבוע שעבר':'שבוע '+dshort(ws)+'–'+dshort(addD(ws,6));
+  let h=lateP.length?`<div class="grp"><div class="gh"><h2>יציאה שעברה</h2><span class="pill late">${lateP.length} באיחור</span></div>${lateP.map(p=>calRow({d:p.exit,k:'out',p})).join('')}</div>`:'';
+  h+=Object.keys(G).sort().map(ws=>`<div class="grp"><div class="gh"><h2>${wt(ws)}</h2></div>${G[ws].map(calRow).join('')}</div>`).join('');
+  if(!L.length&&!lateP.length)h+='<div class="empty">אין תאריכים קרובים.<br>לחץ על "+ תאריך מיוחד" כדי להוסיף נסיעה או אירוע.</div>';
+  return h+`<div class="sec" style="text-align:center"><button class="ghost" data-act="cpast">${past?'הסתר':'הצג'} גם את ארבעת השבועות שעברו</button></div>`;
+}
+function evModal(id){
+  const e=id?events.find(x=>x.id===id):{t:'',from:today(),to:'',note:''};if(!e)return;
+  const mt=id&&TEAM.meta['events/'+id],upd=mt&&mt.by?`<div class="hint" style="margin-top:10px">עודכן לאחרונה: ${esc(mt.by)}${mt.at&&mt.at.toDate?' · '+fmtDT(mt.at.toDate()):''}</div>`:'';
+  const m=document.createElement('div');m.className='modal';m.dataset.eid=id||'';
+  m.innerHTML=`<div class="sheet"><h2>${id?'עריכת תאריך':'תאריך מיוחד'}</h2>
+    <label>מה</label><input id="e_t" value="${esc(e.t)}" placeholder="לדוגמה: נסיעת עבודה, ביקורת, חופשה">
+    <div class="row2"><div><label>מתאריך</label><input type="date" id="e_f" value="${e.from||''}"></div><div><label>עד תאריך (לא חובה)</label><input type="date" id="e_to" value="${e.to||''}"></div></div>
+    <label>הערה (לא חובה)</label><textarea id="e_n">${esc(e.note||'')}</textarea>
+    <div class="row2" style="margin-top:16px">${id&&canDel()?'<button class="del" data-act="edel">מחק</button>':'<button data-act="cancel">ביטול</button>'}<button class="pri" data-act="esave">שמור</button></div>
+    ${id&&canDel()?'<button data-act="cancel" style="width:100%;margin-top:8px">ביטול</button>':''}${upd}</div>`;
+  document.body.appendChild(m);
+}
 const isLateT=x=>!!(x.t.due&&x.t.due<today()),isLateP=p=>!!(p.exit&&p.exit<today());
 function teamView(){
   const OT=allTasks().filter(x=>!x.t.done),A=db.filter(p=>p.status!=='done');
@@ -290,8 +347,8 @@ function teamView(){
     if(!g.id&&!ts.length&&!ps.length)return;
     const nl=ts.filter(isLateT).length+ps.filter(isLateP).length,ns=ts.filter(x=>x.t.stuck).length+ps.filter(p=>p.stuck).length;
     h+=`<div class="grp"><div class="gh"><h2>${esc(g.name)}</h2><span>${nl?`<span class="pill late">${nl} באיחור</span> `:''}${ns?`<span class="pill stk">${ns} תקועים</span> `:''}<span class="pill nt">${ps.length} פרויקטים · ${ts.length} משימות</span></span></div>`+
-      ps.map(p=>`<button class="gi ${isLateP(p)?'late':p.stuck?'stuck':''}" data-act="open" data-id="${p.id}"><div class="gt">📁 ${esc(pname(p))}</div><div class="tm"><span class="pill st">${esc(p.pstat)}</span>${daysShort(p)}${stuckPill(p)}${wsNames(p.workers)?`<span class="pill wk">${esc(wsNames(p.workers))}</span>`:''}</div></button>`).join('')+
-      ts.map(x=>`<button class="gi ${isLateT(x)?'late':x.t.stuck?'stuck':''}" data-act="tedit" data-id="${x.t.id}"><div class="gt">${esc(x.t.t)}</div><div class="tm">${x.t.urgent?'<span class="pill late">דחוף</span>':''}${dueLabel(x.t)}${stuckPill(x.t)}${wsNames(x.t.ws)?`<span class="pill wk">${esc(wsNames(x.t.ws))}</span>`:''}${x.p?`<span class="pill pr">${esc(pname(x.p))}</span>`:''}</div></button>`).join('')+
+      (ps.length?'<div class="gsub">פרויקטים</div>':'')+ps.map(p=>`<button class="gi gp ${isLateP(p)?'late':p.stuck?'stuck':''}" data-act="open" data-id="${p.id}" style="--pc:${PCOL[p.purpose]||'#0e6b86'}"><div class="gt">📁 ${esc(pname(p))}</div><div class="tm"><span class="pill kp">פרויקט</span><span class="pill st">${esc(p.pstat)}</span>${daysShort(p)}${stuckPill(p)}${wsNames(p.workers)?`<span class="pill wk">${esc(wsNames(p.workers))}</span>`:''}</div></button>`).join('')+
+      (ts.length?'<div class="gsub">משימות</div>':'')+ts.map(x=>`<button class="gi ${isLateT(x)?'late':x.t.stuck?'stuck':''}" data-act="tedit" data-id="${x.t.id}"><div class="gt">☐ ${esc(x.t.t)}</div><div class="tm"><span class="pill kt">משימה</span>${x.t.urgent?'<span class="pill late">דחוף</span>':''}${dueLabel(x.t)}${stuckPill(x.t)}${wsNames(x.t.ws)?`<span class="pill wk">${esc(wsNames(x.t.ws))}</span>`:''}${x.p?`<span class="pill pr">${esc(pname(x.p))}</span>`:''}</div></button>`).join('')+
       (!ts.length&&!ps.length?'<div class="hint">אין כרגע פרויקטים או משימות פתוחים</div>':'')+'</div>';
   });
   return h;
@@ -313,33 +370,35 @@ function workersView(A){
 }
 
 function homeView(){
-  const q=(window._q||'').trim(),tab=window._tab||'active',fs=window._fs||'',fp=window._fp||'',so=window._so||'exit';
+  const q=(window._q||'').trim(),tab=(t=>t==='tasks'&&!isMgrUI()?'team':t)(window._tab||'active'),fs=window._fs||'',fp=window._fp||'',so=window._so||'exit';
   const A=db.filter(p=>p.status!=='done'),R=db.filter(p=>p.status==='done').sort((a,b)=>(b.doneDate||'').localeCompare(a.doneDate||''));
   const late=A.filter(p=>p.exit&&p.exit<today()).length;
   const OT=allTasks().filter(x=>!x.t.done),urgN=OT.filter(x=>x.t.urgent).length,lateN=OT.filter(x=>x.t.due&&x.t.due<today()).length,hot=OT.filter(x=>x.t.urgent||(x.t.due&&x.t.due<today())).length;
   let list=(tab==='arch'?R:A).filter(p=>(!q||[p.name,p.serial,p.tail,p.purpose].join(' ').includes(q))&&(!fs||p.pstat===fs)&&(!fp||p.purpose===fp));
   if(tab!=='arch')list=[...list].sort((a,b)=>so==='exit'?((a.exit?0:1)-(b.exit?0:1))||(a.exit&&b.exit?a.exit.localeCompare(b.exit):0)||(a.entry||'').localeCompare(b.entry||''):so==='new'?(b.entry||'').localeCompare(a.entry||''):so==='entry'?(a.entry||'').localeCompare(b.entry||''):a.name.localeCompare(b.name,'he'));
-  const title={active:'הפרויקטים שלי',tasks:'המשימות שלי',team:'לפי מוביל',work:'העובדים',arch:'ארכיון'}[tab];
+  const title={active:'הפרויקטים שלי',tasks:'המשימות שלי',team:'לפי מוביל',cal:'יומן',work:'העובדים',arch:'ארכיון'}[tab];
   const stuckN=OT.filter(x=>x.t.stuck).length+A.filter(p=>p.stuck).length;
   const stats={
     active:`<span class="stat"><b>${A.length}</b>פעילים</span>${late?`<span class="stat"><b>${late}</b>באיחור</span>`:''}`,
     tasks:`<span class="stat"><b>${OT.length}</b>פתוחות</span>${urgN?`<span class="stat"><b>${urgN}</b>דחופות</span>`:''}${lateN?`<span class="stat"><b>${lateN}</b>באיחור</span>`:''}`,
     team:`${lateN+late?`<span class="stat"><b>${lateN+late}</b>באיחור</span>`:''}${stuckN?`<span class="stat"><b>${stuckN}</b>תקועים</span>`:''}<span class="stat"><b>${OT.length}</b>משימות פתוחות</span>`,
+    cal:(n=>`<span class="stat"><b>${n}</b>תאריכים ב-30 הימים הקרובים</span>`)(calItems(today()).filter(x=>x.d<=addD(today(),30)).length),
     work:`<span class="stat"><b>${workers.length}</b>עובדים</span>`,
     arch:`<span class="stat"><b>${R.length}</b>פרויקטים שנמסרו</span>`}[tab];
-  const prev=window._prev||'active',main=tab==='active'||tab==='tasks'||tab==='team';
+  const prev=window._prev||'active',main=tab==='active'||tab==='tasks'||tab==='team'||tab==='cal';
   const side=!main?`<button class="hb" data-act="tab" data-t="${prev}">‹ חזרה</button>`:`<div class="hside">${tab==='active'?`<button class="hb" data-act="side" data-t="arch">ארכיון${R.length?' ('+R.length+')':''}</button>`:''}<button class="hb" data-act="side" data-t="work">עובדים</button></div>`;
   const head=`<div class="hero"><div class="hbar" style="margin:0 0 10px"><h1 style="margin:0">${title}</h1>${side}</div><div class="stats">${stats}</div><div class="hm" id="syncst">${syncLabel()}</div></div>`+
-  (!main?'':`<div class="tabs">${[['active','פרויקטים'],['tasks','משימות'],['team','לפי מוביל']].map(([k,l])=>`<button data-act="tab" data-t="${k}" class="${tab===k?'on':''}">${l}${k==='tasks'&&hot?`<b class="bdg">${hot}</b>`:''}</button>`).join('')}</div>`);
+  (!main?'':`<div class="tabs">${(isMgrUI()?[['active','פרויקטים'],['tasks','משימות'],['team','לפי מוביל'],['cal','יומן']]:[['active','פרויקטים'],['team','לפי מוביל'],['cal','יומן']]).map(([k,l])=>`<button data-act="tab" data-t="${k}" class="${tab===k?'on':''}">${l}${(k==='tasks'||(k==='team'&&!isMgrUI()))&&hot?`<b class="bdg">${hot}</b>`:''}</button>`).join('')}</div>`);
   const foot=`<div class="sec" style="text-align:center">
     <button class="ghost" data-act="cloud">סנכרון ענן</button>
     ${isMgrUI()?`<button class="ghost" data-act="export">גיבוי</button>
     <button class="ghost" data-act="import">שחזור</button>
     <input type="file" id="file" accept=".json" hidden>
-    <div class="hint">הגיבוי כולל פרטים, עובדים ומשימות, אך לא תמונות וקבצים</div>`:''}</div>`;
+    <div class="hint">הגיבוי כולל פרטים, עובדים, משימות ויומן, אך לא תמונות וקבצים</div>`:''}</div>`;
   if(tab==='work')return head+workersView(A)+foot;
   if(tab==='tasks')return head+tasksView()+foot+`<button class="pri fab" data-act="tnew">+ משימה חדשה</button>`;
-  if(tab==='team')return head+teamView()+foot+`<button class="pri fab" data-act="tnew">+ משימה חדשה</button>`;
+  if(tab==='team')return head+teamView()+foot+`<button class="pri fab" data-act="tnew">+ משימה</button>`;
+  if(tab==='cal')return head+calView()+foot+`<button class="pri fab" data-act="enew">+ תאריך מיוחד</button>`;
   return head+
   (db.length>4?`<input id="q" placeholder="חיפוש לפי שם, סידורי או זנב" value="${esc(q)}" style="margin-bottom:10px">`:'')+
   (db.length>2?`<div class="flt">${sel('so',[['exit','מיון: יציאה קרובה'],['new','חדשים קודם'],['entry','ישנים קודם'],['name','לפי שם']],so)}${sel('fs',[['','כל הסטטוסים'],...STATUSES.map(x=>[x,x])],fs)}${sel('fp',[['','כל המטרות'],...PURPOSES.map(x=>[x,x])],fp)}</div>`:'')+
@@ -404,7 +463,7 @@ function projectView(p){
     <div class="card">
       ${p.tasks.length?p.tasks.map(t=>`<div class="task ${t.done?'done':''}">
         <input type="checkbox" data-act="toggle" data-id="${t.id}" ${t.done?'checked':''}>
-        <span data-act="tedit" data-id="${t.id}" style="cursor:pointer">${esc(t.t)}${t.note?`<span class="tn">${esc(t.note)}</span>`:''}<span class="tm">${t.urgent?'<span class="pill late">דחוף</span> ':''}${t.due?`<span class="pill ${!t.done&&t.due<today()?'late':'fine'}">${fmt(t.due)}</span> `:''}${stuckPill(t)} ${wname(t.lead)?`<span class="vk">מוביל: ${esc(wname(t.lead))}</span> `:''}${wsNames(t.ws)?`<span class="vk">· ${esc(wsNames(t.ws))}</span>`:''}</span></span>
+        <span data-act="tedit" data-id="${t.id}" style="cursor:pointer">${esc(t.t)}${t.note?`<span class="tn">${esc(t.note)}</span>`:''}${t.done&&t.doneNote?`<span class="dn">✔ ${esc(t.doneNote)}</span>`:''}<span class="tm">${t.urgent?'<span class="pill late">דחוף</span> ':''}${t.due?`<span class="pill ${!t.done&&t.due<today()?'late':'fine'}">${fmt(t.due)}</span> `:''}${stuckPill(t)} ${wname(t.lead)?`<span class="vk">מוביל: ${esc(wname(t.lead))}</span> `:''}${wsNames(t.ws)?`<span class="vk">· ${esc(wsNames(t.ws))}</span>`:''}</span></span>
         ${canDel()?`<button class="del" data-act="deltask" data-id="${t.id}">✕</button>`:''}</div>`).join(''):'<div class="empty">אין משימות</div>'}
       <div style="margin-top:10px"><input id="newtask" placeholder="משימה חדשה">
         <div class="row3"><input type="date" id="tdue"><select id="tw"><option value="">ללא מוביל</option>${leadOpts().map(w=>`<option value="${w.id}" ${w.id===(p.lead||ME.wid)?'selected':''}>${esc(w.name)}</option>`).join('')}</select><label class="urgl"><input type="checkbox" id="turg">דחוף</label></div>
@@ -462,15 +521,25 @@ function taskModal(id){
       <div><label>מוביל (איש קבע)</label><select id="m_l"><option value="">ללא</option>${leadOpts().map(w=>`<option value="${w.id}" ${w.id===t.lead?'selected':''}>${esc(w.name)}</option>`).join('')}</select></div>
     </div>
     ${workers.length?`<label>עובדים תחתיו</label><div class="chips">${workers.filter(w=>w.kind!=='mgr').map(w=>`<button class="wchip ${(t.ws||[]).includes(w.id)?'on':''}" data-act="mtw" data-id="${w.id}">${esc(w.name)}</button>`).join('')}</div>`:''}
-    <label>מה תוקע (לא חובה)</label><input id="m_s" value="${esc(t.stuck||'')}" placeholder="לדוגמה: ממתין לחלק, ממתין לאישור">
+    ${id?`<label>מה תוקע</label><input id="m_s" value="${esc(t.stuck||'')}" placeholder="לדוגמה: ממתין לחלק, ממתין לאישור">`:''}
     <label class="urgl" style="margin-top:14px"><input type="checkbox" id="m_u" ${t.urgent?'checked':''}>דחוף</label>
-    <label>הערה / תת-משימה (לא חובה)</label><textarea id="m_n" placeholder="לדוגמה: ממתין לאישור, להביא א' ב' ג'">${esc(t.note||'')}</textarea>
+    <label>הערה / תת-משימה</label><textarea id="m_n" placeholder="לדוגמה: להביא א' ב' ג'">${esc(t.note||'')}</textarea>
+    ${id&&t.done?`<label>פירוט הביצוע</label><textarea id="m_dn">${esc(t.doneNote||'')}</textarea>`:''}
     <label>שייך לפרויקט (לא חובה)</label><select id="m_p"><option value="">ללא פרויקט</option>${db.filter(p=>p.status!=='done'||p.id===pid).map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(pname(p))}</option>`).join('')}</select>
     <div class="row2" style="margin-top:16px">${id&&canDel()?'<button class="del" data-act="tdel">מחק</button>':'<button data-act="cancel">ביטול</button>'}<button class="pri" data-act="tsave">שמור</button></div>
     ${id&&canDel()?'<button data-act="cancel" style="width:100%;margin-top:8px">ביטול</button>':''}${upd}
   </div>`;
   document.body.appendChild(m);
 }
+function doneModal(id){
+  const f=findTask(id);if(!f)return;
+  const m=document.createElement('div');m.className='modal';m.dataset.tid=id;
+  m.innerHTML=`<div class="sheet"><h2>סיום משימה</h2><p style="margin:8px 0 0;font-weight:500">${esc(f.t.t)}</p>
+    <label>פירוט הביצוע</label><textarea id="d_n" placeholder="מה בוצע, ממצאים, מה נשאר"></textarea>
+    <div class="row2" style="margin-top:16px"><button data-act="dcancel">ביטול</button><button class="ok" style="padding:10px 14px" data-act="dsave">✔ סמן בוצע</button></div></div>`;
+  document.body.appendChild(m);
+}
+function setDone(f,on,note){f.t.done=on;if(on){f.t.doneAt=Date.now();f.t.doneNote=note||''}else{delete f.t.doneAt}if(f.p)f.p.tasks.sort((x,y)=>x.done-y.done)}
 function newModal(){
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="sheet"><h2>פרויקט חדש</h2>
@@ -516,28 +585,29 @@ function shareProject(p){const t=shareText(p);if(navigator.share)navigator.share
 const FIREBASE_CONFIG=null;
 let fb=null;
 const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
-const TB='teams/main',TCOLS=['projects','tasks','workers'],BKEY='proj_team_base_';
-const TEAM={on:false,unsub:[],base:null,saved:null,pending:{},meta:{},access:{},orph:[],cfg:null,err:''};
+const TB='teams/main',TCOLS=['projects','tasks','workers','events'],BKEY='proj_team_base_';
+const TEAM={oldRules:false,on:false,unsub:[],base:null,saved:null,pending:{},meta:{},access:{},orph:[],cfg:null,err:''};
 const loadScript=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
 function setSync(v){window._sync=v;const e=$('#syncst');if(e)e.textContent=syncLabel()}
 function schedulePush(){if(!cloudDoc&&!TEAM.on)return;clearTimeout(pushT);setSync('busy');pushT=setTimeout(()=>TEAM.on?pushTeam():push(),TEAM.on?700:1000)}
-async function push(){if(!cloudDoc)return;try{await cloudDoc.set({data:JSON.stringify({projects:db,workers,tasks}),updated:stamp()});setSync('ok')}catch(e){setSync('err')}}
-function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(WKEY,JSON.stringify(workers));localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}}
+async function push(){if(!cloudDoc)return;try{await cloudDoc.set({data:JSON.stringify({projects:db,workers,tasks,events}),updated:stamp()});setSync('ok')}catch(e){setSync('err')}}
+function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(WKEY,JSON.stringify(workers));localStorage.setItem(TKEY,JSON.stringify(tasks));localStorage.setItem(EKEY,JSON.stringify(events))}catch(e){}}
 const softRender=()=>{const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,textarea,select')))render(true)};
 function applyRemote(r){
-  const d=JSON.parse(r.data);db=d.projects||[];workers=d.workers||[];tasks=d.tasks||[];migrate();
-  localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(WKEY,JSON.stringify(workers));localStorage.setItem(TKEY,JSON.stringify(tasks));localStorage.setItem(UKEY,r.updated);
+  const d=JSON.parse(r.data);db=d.projects||[];workers=d.workers||[];tasks=d.tasks||[];events=d.events||[];migrate();
+  localStorage.setItem(KEY,JSON.stringify(db));localStorage.setItem(WKEY,JSON.stringify(workers));localStorage.setItem(TKEY,JSON.stringify(tasks));localStorage.setItem(EKEY,JSON.stringify(events));localStorage.setItem(UKEY,r.updated);
   softRender();
 }
 
 /* --- team mode: local arrays <-> one document per item --- */
 const canon=o=>Array.isArray(o)?'['+o.map(canon).join(',')+']':o&&typeof o==='object'?'{'+Object.keys(o).sort().filter(k=>o[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(o[k])).join(',')+'}':JSON.stringify(o===undefined?null:o);
 function docsOf(){
-  const D={projects:{},tasks:{},workers:{}};
+  const D={projects:{},tasks:{},workers:{},events:{}};
   db.forEach(p=>{const {tasks:tk,...r}=p;D.projects[p.id]=canon(r);(tk||[]).forEach(t=>{D.tasks[t.id]=canon({...t,pid:p.id})})});
   tasks.forEach(t=>{D.tasks[t.id]=canon({...t,pid:''})});
   TEAM.orph.forEach(t=>{D.tasks[t.id]=canon(t)});
   workers.forEach(w=>{D.workers[w.id]=canon(w)});
+  events.forEach(e=>{D.events[e.id]=canon(e)});
   return D;
 }
 function fromDocs(M){
@@ -548,6 +618,7 @@ function fromDocs(M){
     const pid=t.pid||'';if(pid&&!byId[pid]){O.push(t);return}delete t.pid;(pid?byId[pid].tasks:S).push(t)});
   P.forEach(p=>p.tasks.sort((x,y)=>x.done-y.done));
   db=P;tasks=S;TEAM.orph=O;workers=Object.values(M.workers).map(s=>JSON.parse(s)).sort((a,b)=>a.id.localeCompare(b.id));
+  events=Object.values(M.events||{}).map(s=>JSON.parse(s)).sort((a,b)=>a.id.localeCompare(b.id));
   migrate();
   if(ME.role==='mgr'){const w=mgrW();ME.wid=w?w.id:'';ME.name=w?w.name:''}
 }
@@ -565,7 +636,7 @@ function mergeCol(col,local,old,srv){
   return {m,dirty};
 }
 function onSnap(col,snap){
-  const nb={};snap.docs.forEach(d=>{const x=d.data();nb[d.id]=x.v;TEAM.meta[col+'/'+d.id]={by:x.by||'',at:x.at||null}});
+  const nb={};if(snap.old){Object.assign(nb,(TEAM.base&&TEAM.base.events)||docsOf().events)}snap.docs.forEach(d=>{const x=d.data();nb[d.id]=x.v;TEAM.meta[col+'/'+d.id]={by:x.by||'',at:x.at||null}});
   if(!TEAM.base){
     if(snap.metadata.fromCache)return;
     TEAM.pending[col]=nb;
@@ -588,6 +659,7 @@ async function pushTeam(){
   const L=docsOf(),B=TEAM.base,ops=[],by=ME.name||ME.email,mgr=ME.role==='mgr';
   for(const col of TCOLS){
     if(col==='workers'&&!mgr)continue;
+    if(col==='events'&&TEAM.oldRules)continue;
     const bc=B[col]||(B[col]={});
     for(const [id,v] of Object.entries(L[col]))if(bc[id]!==v){ops.push(['set',col,id,v,bc[id]]);bc[id]=v}
     if(mgr)for(const id of Object.keys(bc))if(!(id in L[col])){ops.push(['del',col,id,undefined,bc[id]]);delete bc[id]}
@@ -611,10 +683,13 @@ function stopTeam(){TEAM.unsub.forEach(f=>{try{f()}catch(e){}});TEAM.unsub=[];TE
 function startTeam(){
   stopTeam();
   if(cloudUnsub){cloudUnsub();cloudUnsub=null}cloudDoc=null;
-  TEAM.on=true;TEAM.saved=loadBase();TEAM.base=null;TEAM.pending={};TEAM.err='';
+  TEAM.on=true;TEAM.oldRules=false;TEAM.saved=loadBase();TEAM.base=null;TEAM.pending={};TEAM.err='';
   localStorage.setItem('tmode',JSON.stringify(ME));
   setSync('busy');
-  TCOLS.forEach(col=>TEAM.unsub.push(fb.fs.collection(TB+'/'+col).onSnapshot(s=>onSnap(col,s),e=>{TEAM.err=e.code||e.message;setSync('err')})));
+  TCOLS.forEach(col=>TEAM.unsub.push(fb.fs.collection(TB+'/'+col).onSnapshot(s=>onSnap(col,s),e=>{
+    /* rules from the first team version have no calendar: keep the calendar on this device until the rules are updated */
+    if(col==='events'&&e.code==='permission-denied'){TEAM.oldRules=true;onSnap('events',{docs:[],old:true,metadata:{fromCache:false}});softRender();return}
+    TEAM.err=e.code||e.message;setSync('err')})));
   if(ME.role==='mgr')TEAM.unsub.push(fb.fs.collection(TB+'/access').onSnapshot(s=>{TEAM.access={};s.docs.forEach(d=>{TEAM.access[d.id]=d.data()});softRender()},()=>{}));
   render(true);
 }
@@ -695,8 +770,8 @@ service cloud.firestore {
       allow write: if mgr();
     }
     match /teams/main/{col}/{id} {
-      allow read: if (mgr() || lead()) && col in ['projects', 'tasks', 'workers'];
-      allow create, update: if mgr() || (lead() && col in ['projects', 'tasks']);
+      allow read: if (mgr() || lead()) && col in ['projects', 'tasks', 'workers', 'events'];
+      allow create, update: if mgr() || (lead() && col in ['projects', 'tasks', 'events']);
       allow delete: if mgr();
     }
   }
@@ -778,6 +853,8 @@ function cloudModal(){
     <div class="row2" style="margin-top:12px"><button data-act="cloudup">צור חשבון</button><button class="pri" data-act="cloudin">התחבר</button></div><div class="hint">חשבון חדש נוצר פעם אחת. בשאר המכשירים מתחברים עם אותם פרטים.<br>איש קבע: צור חשבון עם האימייל שמסרת למנהל.</div>`;
   else{
     h+=`<p>מחובר כ-<b dir="ltr">${esc(u.email)}</b><br>${syncLabel()}${TEAM.err&&window._sync==='err'?`<br><span class="hint" dir="ltr">${esc(TEAM.err)}</span>`:''}</p>`;
+    if(ME.role==='mgr'&&TEAM.oldRules)
+      h+=`<div class="tbox" style="border-color:var(--warn)"><b>צריך לעדכן את הכללים ב-Firebase</b><div class="hint" style="font-size:14px">בלי העדכון היומן נשמר רק במכשיר הזה. לוחצים על הכפתור, מעתיקים, מדביקים ב-Firestore ← Rules ולוחצים Publish. אחר כך סוגרים ופותחים את האפליקציה.</div><button class="pri" data-act="rules" style="width:100%;margin-top:8px">הצג והעתק כללים מעודכנים</button></div>`;
     if(ME.role==='mgr')
       h+=`<div class="tbox"><b>מצב צוות פעיל, ואתה המנהל.</b><div class="hint" style="font-size:14px">אנשי הקבע מקבלים גישה במסך "עובדים": בוחרים "איש קבע (מוביל)", כותבים אימייל ולוחצים "תן גישה". את הקישור שולחים להם מכאן.</div>
         <button data-act="invite" style="width:100%;margin-top:8px">שלח קישור הזמנה לאנשי הקבע</button><button class="ghost" data-act="rules" style="width:100%;margin-top:4px">הצג שוב את הכללים ל-Firebase</button></div>`;
@@ -832,6 +909,7 @@ document.addEventListener('keydown',e=>{
   else if(t.id==='newnote')act('addnote',t);
   else if(t.id==='newworker')act('addworker',t);
   else if(t.id==='m_t')act('tsave',t);
+  else if(t.id==='e_t')act('esave',t);
   else if(t.dataset&&t.dataset.ser)act('addser',{dataset:{v:t.dataset.ser}});
 });
 document.addEventListener('change',async e=>{
@@ -846,7 +924,7 @@ document.addEventListener('change',async e=>{
     const f=t.files[0];if(!f)return;
     const r=new FileReader();
     r.onload=()=>{try{const d0=JSON.parse(r.result),d=Array.isArray(d0)?d0:d0.projects;if(!Array.isArray(d))throw 0;
-      ask('לשחזר מהגיבוי? הנתונים הנוכחיים יוחלפו.','שחזר',()=>{db=d;if(!Array.isArray(d0)){workers=d0.workers||[];tasks=d0.tasks||[]}migrate();save();render()})}catch(_){alert('קובץ גיבוי לא תקין')}};
+      ask('לשחזר מהגיבוי? הנתונים הנוכחיים יוחלפו.','שחזר',()=>{db=d;if(!Array.isArray(d0)){workers=d0.workers||[];tasks=d0.tasks||[];events=d0.events||[]}migrate();save();render()})}catch(_){alert('קובץ גיבוי לא תקין')}};
     r.readAsText(f);t.value='';
   }
   if(t.dataset&&t.dataset.upl!==undefined){
@@ -903,17 +981,30 @@ function act(a,b){
     case 'askok':{const m=b.closest('.modal'),fn=m._fn;m.remove();fn&&fn();return}
     case 'create':return createProject();
     case 'tab':window._tab=b.dataset.t;render();return;
-    case 'side':{const c=window._tab||'active';window._prev=(c==='active'||c==='tasks'||c==='team')?c:'active';window._tab=b.dataset.t;render();return}
+    case 'side':{const c=window._tab||'active';window._prev=(c==='active'||c==='tasks'||c==='team'||c==='cal')?c:'active';window._tab=b.dataset.t;render();return}
     case 'tnew':return taskModal();
     case 'tedit':return taskModal(id);
     case 'tshowdone':window._sd=!window._sd;render(true);return;
-    case 'ttoggle':{const f=findTask(id);if(f)f.t.done=!f.t.done;break}
+    case 'ttoggle':case 'toggle':{const f=findTask(id);if(!f)return;if(!f.t.done){render(true);return doneModal(id)}setDone(f,false);break}
+    case 'dcancel':closeTop();return;
+    case 'dsave':{const m=b.closest('.modal'),f=findTask(m.dataset.tid);if(f)setDone(f,true,$('#d_n').value.trim());m.remove();break}
     case 'mtw':b.classList.toggle('on');return;
+    case 'enew':return evModal();
+    case 'eedit':return evModal(id);
+    case 'cpast':window._cp=!window._cp;render(true);return;
+    case 'esave':{
+      const m=b.closest('.modal'),eid=m.dataset.eid,v={t:$('#e_t').value.trim(),from:$('#e_f').value,to:$('#e_to').value,note:$('#e_n').value.trim()};
+      if(!v.t||!v.from){alert('יש לכתוב מה ולבחור תאריך');return}
+      if(v.to&&v.to<v.from){alert('תאריך הסיום לפני תאריך ההתחלה');return}
+      if(v.to===v.from)v.to='';
+      if(eid){const e=events.find(x=>x.id===eid);if(e)Object.assign(e,v)}else events.push({id:uid(),...v});
+      m.remove();break}
+    case 'edel':{if(!canDel())return;const eid=b.closest('.modal').dataset.eid;return ask('למחוק את התאריך?','מחק',()=>{events=events.filter(x=>x.id!==eid);save();closeAll();render(true)})}
     case 'tdel':{if(!canDel())return;const tid=b.closest('.modal').dataset.tid;return ask('למחוק את המשימה?','מחק',()=>{const f=findTask(tid);if(f){f.list.splice(f.list.indexOf(f.t),1);save();closeAll();render(true)}})}
     case 'tsave':{
       const m=b.closest('.modal'),tid=m.dataset.tid,txt=$('#m_t').value.trim();
       if(!txt){alert('יש לכתוב תיאור למשימה');return}
-      const v={t:txt,due:$('#m_d').value,lead:$('#m_l').value,ws:[...m.querySelectorAll('.wchip.on')].map(x=>x.dataset.id),urgent:$('#m_u').checked,note:$('#m_n').value.trim(),stuck:$('#m_s').value.trim()},pid=$('#m_p').value;
+      const v={t:txt,due:$('#m_d').value,lead:$('#m_l').value,ws:[...m.querySelectorAll('.wchip.on')].map(x=>x.dataset.id),urgent:$('#m_u').checked,note:$('#m_n').value.trim(),stuck:$('#m_s')?$('#m_s').value.trim():''},pid=$('#m_p').value;if($('#m_dn'))v.doneNote=$('#m_dn').value.trim();
       const target=pid?db.find(x=>x.id===pid).tasks:tasks;
       if(tid){const f=findTask(tid);Object.assign(f.t,v);if(f.list!==target){f.list.splice(f.list.indexOf(f.t),1);target.push(f.t)}}
       else target.push({id:uid(),done:false,...v});
@@ -922,7 +1013,7 @@ function act(a,b){
     case 'back':location.hash='';return;
     case 'export':{
       const a2=document.createElement('a');
-      a2.href=URL.createObjectURL(new Blob([JSON.stringify({projects:db,workers,tasks},null,1)],{type:'application/json'}));
+      a2.href=URL.createObjectURL(new Blob([JSON.stringify({projects:db,workers,tasks,events},null,1)],{type:'application/json'}));
       a2.download='projects-backup-'+today()+'.json';a2.click();return}
     case 'import':return isMgrUI()&&$('#file').click();
     case 'pickimg':return $('#upi').click();
@@ -934,7 +1025,6 @@ function act(a,b){
     case 'delproj':if(!canDel())return;return ask('למחוק את הפרויקט לצמיתות, כולל השוברים, ההערות והקבצים? לא ניתן לשחזר.','מחק פרויקט',()=>{p.files.forEach(f=>idbDel(f.id));db=db.filter(x=>x!==p);save();location.hash=''});
     case 'delv':return ask('למחוק את השובר?','מחק',()=>{p.vouchers=p.vouchers.filter(x=>x.id!==b.dataset.v);window._ev=null;save();render(true)});
     case 'addtask':{const t=$('#newtask').value.trim();if(!t)return;p.tasks.push({id:uid(),t,done:false,due:$('#tdue').value,lead:$('#tw').value,ws:[],urgent:$('#turg').checked,note:'',stuck:''});break}
-    case 'toggle':{const t=p.tasks.find(x=>x.id===id);t.done=!t.done;p.tasks.sort((x,y)=>x.done-y.done);break}
     case 'deltask':if(!canDel())return;return ask('למחוק את המשימה?','מחק',()=>{p.tasks=p.tasks.filter(x=>x.id!==id);save();render(true)});
     case 'addnote':{const t=$('#newnote').value.trim();if(!t)return;p.notes.push({id:uid(),t});break}
     case 'delnote':p.notes=p.notes.filter(x=>x.id!==id);break;
@@ -958,7 +1048,7 @@ function act(a,b){
     case 'cloudin':return cloudAuth(false);
     case 'cloudup':return cloudAuth(true);
     case 'cloudout':{const wasLead=ME.role==='lead'||ME.role==='unverified'||ME.role==='none';
-      if(wasLead){db=[];tasks=[];workers=[];TEAM.orph=[];try{localStorage.removeItem(baseKey());localStorage.removeItem('tmode')}catch(e){}persistLocal()}
+      if(wasLead){db=[];tasks=[];workers=[];events=[];TEAM.orph=[];try{localStorage.removeItem(baseKey());localStorage.removeItem('tmode')}catch(e){}persistLocal()}
       fb&&fb.auth.signOut();closeAll();render();return}
     case 'cloudcfg':return saveCfg();
     case 'cloudrm':localStorage.removeItem('fbcfg');location.reload();return;

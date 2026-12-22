@@ -185,7 +185,7 @@ try{db=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){db=[]}
 try{workers=JSON.parse(localStorage.getItem(WKEY)||'[]')}catch(e){workers=[]}
 try{tasks=JSON.parse(localStorage.getItem(TKEY)||'[]')}catch(e){tasks=[]}
 try{events=JSON.parse(localStorage.getItem(EKEY)||'[]')}catch(e){events=[]}
-const KINDS={mgr:'מנהל',lead:'איש קבע (מוביל)',sol:'חייל חובה'};
+const KINDS={mgr:'מנהל',lead:'איש קבע',sol:'חייל חובה'};
 /* task: lead = מוביל (איש קבע), ws = העובדים תחתיו, stuck = מה תוקע. old field w (עובד אחראי) moves into ws */
 const migT=t=>{if(!Array.isArray(t.ws))t.ws=t.w?[t.w]:[];if('w' in t)delete t.w;t.lead=t.lead||'';t.stuck=t.stuck||'';t.note=t.note||''};
 const migrate=()=>{db.forEach(p=>{p.status=p.status||'active';p.pstat=STATUSES.includes(p.pstat)?p.pstat:DEFSTAT;p.files=p.files||[];p.vouchers=p.vouchers||[];p.workers=p.workers||[];p.log=p.log||[];p.notes=p.notes||[];p.tasks=p.tasks||[];p.lead=p.lead||'';p.stuck=p.stuck||'';p.vouchers.forEach(v=>{v.desc=v.desc||''});p.tasks.forEach(migT)});tasks.forEach(migT);workers.forEach(w=>{w.kind=w.kind||'sol'});events.forEach(e=>{e.t=e.t||'';e.to=e.to||'';e.note=e.note||''})};
@@ -345,7 +345,7 @@ function teamView(){
   const leads=workers.filter(w=>w.kind==='lead'||w.kind==='mgr');
   const groups=[...leads.map(w=>({id:w.id,name:w.name})),{id:'',name:'ללא מוביל'}];
   const rank=x=>isLateT(x)?0:x.t.stuck?1:x.t.urgent?2:3;
-  let h=leads.length?'':`<div class="card" style="font-size:14px">עוד לא סימנת מי אנשי הקבע. במסך <b>עובדים</b> בחר לכל איש קבע "איש קבע (מוביל)", ולעצמך "מנהל". אז כל אחד יקבל כאן קבוצה משלו.</div>`;
+  let h=leads.length?'':`<div class="card" style="font-size:14px">עוד לא סימנת מי אנשי הקבע. במסך <b>עובדים</b> בחר לכל איש קבע "איש קבע", ולעצמך "מנהל". אז כל אחד יקבל כאן קבוצה משלו.</div>`;
   groups.forEach(g=>{
     const ts=OT.filter(x=>(x.t.lead||'')===g.id).sort((a,b)=>rank(a)-rank(b)||tcmp(a,b));
     const ps=A.filter(p=>(p.lead||'')===g.id).sort((a,b)=>(isLateP(b)-isLateP(a))||(!!b.stuck-!!a.stuck)||((a.exit||'9999').localeCompare(b.exit||'9999')));
@@ -867,7 +867,7 @@ function cloudModal(){
     if(ME.role==='mgr'&&TEAM.oldRules)
       h+=`<div class="tbox" style="border-color:var(--warn)"><b>צריך לעדכן את הכללים ב-Firebase</b><div class="hint" style="font-size:14px">בלי העדכון היומן נשמר רק במכשיר הזה, והמשימות שלך עדיין גלויות לאנשי הקבע. לוחצים על הכפתור, מעתיקים, מדביקים ב-Firestore ← Rules ולוחצים Publish. אחר כך סוגרים ופותחים את האפליקציה.</div><button class="pri" data-act="rules" style="width:100%;margin-top:8px">הצג והעתק כללים מעודכנים</button></div>`;
     if(ME.role==='mgr')
-      h+=`<div class="tbox"><b>מצב צוות פעיל, ואתה המנהל.</b><div class="hint" style="font-size:14px">אנשי הקבע מקבלים גישה במסך "עובדים": בוחרים "איש קבע (מוביל)", כותבים אימייל ולוחצים "תן גישה". את הקישור שולחים להם מכאן.</div>
+      h+=`<div class="tbox"><b>מצב צוות פעיל, ואתה המנהל.</b><div class="hint" style="font-size:14px">אנשי הקבע מקבלים גישה במסך "עובדים": בוחרים "איש קבע", כותבים אימייל ולוחצים "תן גישה". את הקישור שולחים להם מכאן.</div>
         <button data-act="invite" style="width:100%;margin-top:8px">שלח קישור הזמנה לאנשי הקבע</button><button class="ghost" data-act="rules" style="width:100%;margin-top:4px">הצג שוב את הכללים ל-Firebase</button></div>`;
     else if(ME.role==='lead')
       h+=`<div class="tbox">מחובר כאיש קבע${ME.name?' ('+esc(ME.name)+')':''}. אפשר להוסיף, לעדכן ולסיים משימות ופרויקטים. מחיקה רק אצל המנהל.</div>`;

@@ -409,11 +409,11 @@ function homeView(){
   (db.length>2?`<div class="flt">${sel('so',[['exit','מיון: יציאה קרובה'],['new','חדשים קודם'],['entry','ישנים קודם'],['name','לפי שם']],so)}${sel('fs',[['','כל הסטטוסים'],...STATUSES.map(x=>[x,x])],fs)}${sel('fp',[['','כל המטרות'],...PURPOSES.map(x=>[x,x])],fp)}</div>`:'')+
   (list.length?list.map(p=>{
     const open=p.tasks.filter(t=>!t.done).length,ws=p.workers.map(wname).filter(Boolean).join(', '),c=SCOL[p.pstat]||'#5d6e78';
-    const fs2=d=>d?d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4):'—',dates=p.status==='done'?'נמסר '+fs2(p.doneDate):'כניסה '+fs2(p.entry)+(p.exit?' · יציאה '+fs2(p.exit):' · אין צפי'),extra=[p.lead&&wname(p.lead)&&'מוביל: '+esc(wname(p.lead)),ws&&'עובדים: '+esc(ws),p.stuck&&p.status!=='done'&&'תקוע: '+esc(p.stuck),open&&open+' משימות פתוחות',p.vouchers.length&&p.vouchers.length+' שוברים'].filter(Boolean).join(' · ');
+    const fs2=d=>d?d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4):'—',dates=p.status==='done'?'נמסר '+fs2(p.doneDate):(p.entry?'כניסה '+fs2(p.entry):'כניסה לא ידועה')+(p.exit?' · יציאה '+fs2(p.exit):' · אין צפי'),extra=[p.lead&&wname(p.lead)&&'מוביל: '+esc(wname(p.lead)),ws&&'עובדים: '+esc(ws),p.stuck&&p.status!=='done'&&'תקוע: '+esc(p.stuck),open&&open+' משימות פתוחות',p.vouchers.length&&p.vouchers.length+' שוברים'].filter(Boolean).join(' · ');
     return `<button class="card proj" data-act="open" data-id="${p.id}" style="--pc:${PCOL[p.purpose]||'#0e6b86'}">
       <div class="crow" style="flex-wrap:nowrap"><span class="pn">${esc(p.name)}</span><span class="soft">${esc(p.tail)}</span></div>
       <div class="cb"><div class="cr"><span class="ids2" style="margin:0">סידורי <b>${esc(p.serial)}</b></span><span class="meta" style="margin-top:4px">${dates}</span>${extra?`<span class="meta">${extra}</span>`:''}</div>
-      <div class="lg2"><span class="pill st">${esc(p.purpose)}</span>${p.status==='done'?'':`<span class="pill st">${esc(p.pstat)}</span>`}${daysShort(p)}</div></div></button>`}).join(''):`<div class="empty">${tab==='arch'?'הארכיון ריק':db.length&&!A.length?'אין פרויקטים פעילים':(q||fs||fp)?'לא נמצאו פרויקטים':'עדיין אין פרויקטים.<br>לחץ על "פרויקט חדש" כדי להתחיל.'}</div>`)+
+      <div class="lg2"><span class="pill st">${esc(p.purpose)}</span>${p.status==='done'?'':`<span class="pill st">${esc(p.pstat)}</span>`}${!p.entry&&p.status!=='done'?'<span class="pill soon">חסר תאריך</span>':''}${daysShort(p)}</div></div></button>`}).join(''):`<div class="empty">${tab==='arch'?'הארכיון ריק':db.length&&!A.length?'אין פרויקטים פעילים':(q||fs||fp)?'לא נמצאו פרויקטים':'עדיין אין פרויקטים.<br>לחץ על "פרויקט חדש" כדי להתחיל.'}</div>`)+
   foot+(tab==='arch'?'':`<button class="pri fab" data-act="new">+ פרויקט חדש</button>`);
 }
 
@@ -445,7 +445,8 @@ function projectView(p){
     <div class="row2">
       <div><label>מספר סידורי</label><input data-f="serial" value="${esc(p.serial)}"></div>
       <div><label>מספר זנב</label><input data-f="tail" value="${esc(p.tail)}"></div>
-      <div><label>תאריך כניסה</label><input type="date" data-f="entry" value="${p.entry}"></div>
+      <div><label>תאריך כניסה</label><input type="date" data-f="entry" value="${p.entry||''}" ${!p.entry&&p.noEntry?'disabled':''}>
+        <label class="noex"><input type="checkbox" data-ne ${!p.entry&&p.noEntry?'checked':''}>תאריך כניסה לא ידוע</label></div>
       <div><label>יציאה משוערת</label><input type="date" data-f="exit" value="${p.exit||''}" ${p.noExit?'disabled':''}>
         <label class="noex"><input type="checkbox" data-nx ${p.noExit?'checked':''}>אין צפי כרגע</label></div>
     </div>
@@ -555,6 +556,7 @@ function newModal(){
       <div><label>מספר זנב</label><input id="n_tail"></div>
     </div>
     <label>תאריך כניסה</label><input type="date" id="n_entry" value="${today()}">
+    <label class="noex"><input type="checkbox" id="n_noent" onchange="document.getElementById('n_entry').disabled=this.checked">תאריך כניסה לא ידוע</label>
     <label>מטרת הגעה</label><select id="n_purpose">${PURPOSES.map(x=>`<option>${x}</option>`).join('')}</select>
     <div class="row2" style="margin-top:16px"><button data-act="cancel">ביטול</button><button class="pri" data-act="create">פתח פרויקט</button></div>
   </div>`;
@@ -562,8 +564,9 @@ function newModal(){
 }
 function createProject(){
   const g=id=>$('#'+id).value.trim();
-  const p={id:uid(),name:g('n_name'),serial:g('n_serial'),tail:g('n_tail'),entry:g('n_entry'),exit:'',purpose:g('n_purpose'),purposeNote:'',status:'active',pstat:DEFSTAT,workers:[],log:[],doneDate:'',vouchers:[],notes:[],tasks:[],files:[]};
-  if(!p.name||!p.serial||!p.tail||!p.entry){alert('יש למלא שם, מספר סידורי, מספר זנב ותאריך כניסה');return}
+  const ne=$('#n_noent').checked;
+  const p={id:uid(),noEntry:ne,name:g('n_name'),serial:g('n_serial'),tail:g('n_tail'),entry:ne?'':g('n_entry'),exit:'',purpose:g('n_purpose'),purposeNote:'',status:'active',pstat:DEFSTAT,workers:[],log:[],doneDate:'',vouchers:[],notes:[],tasks:[],files:[]};
+  if(!p.name||!p.serial||!p.tail||(!p.entry&&!ne)){alert('יש למלא שם, מספר סידורי, מספר זנב ותאריך כניסה, או לסמן "תאריך כניסה לא ידוע"');return}
   db.unshift(p);save();closeAll();window._tab='active';location.hash=p.id;
 }
 
@@ -904,7 +907,7 @@ document.addEventListener('input',e=>{
   if(t.dataset&&t.dataset.we){const w=workers.find(x=>x.id===t.dataset.we);if(w){w.email=t.value.trim().toLowerCase();save()}return}
   if(t.id==='q'){window._q=t.value;const pos=t.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos);return}
   if(!p)return;
-  if(t.dataset.f){p[t.dataset.f]=t.value;save();if(t.dataset.f==='exit'){if(t.value)p.noExit=false;$('#dl').innerHTML=daysLeft(p)}return}
+  if(t.dataset.f){p[t.dataset.f]=t.value;if(t.dataset.f==='entry'&&t.value)p.noEntry=false;save();if(t.dataset.f==='exit'){if(t.value)p.noExit=false;$('#dl').innerHTML=daysLeft(p)}return}
   if(t.dataset.v){
     const v=p.vouchers.find(x=>x.id===t.dataset.v),k=t.dataset.k;
     if(k==='desc')t.value=t.value.replace(/[^\p{L}\p{N}\s\-\/.,"'()]/gu,'').slice(0,80);
@@ -925,6 +928,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('change',async e=>{
   const t=e.target;
+  if(t.dataset&&t.dataset.ne!==undefined){const p=cur();if(p){p.noEntry=t.checked;if(t.checked)p.entry='';save();render(true)}return}
   if(t.dataset&&t.dataset.nx!==undefined){const p=cur();if(p){p.noExit=t.checked;if(t.checked)p.exit='';save();render(true)}return}
   if(t.dataset&&t.dataset.flt){window['_'+t.dataset.flt]=t.value;render();return}
   if(t.dataset&&t.dataset.wk){const w=workers.find(x=>x.id===t.dataset.wk);if(w){w.kind=t.value;if(w.kind!=='sol')promote(w.id);save();render(true)}return}

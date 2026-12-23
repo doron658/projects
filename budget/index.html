@@ -47,6 +47,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .lines{margin-top:10px;border-top:1px solid rgba(255,255,255,.2);padding-top:8px}
 .ln{display:flex;justify-content:space-between;font-size:15px;padding:2px 0}
 .card .ln{border-bottom:1px dashed var(--line);padding:6px 0}.card .ln:last-child{border-bottom:0}
+.hero .ln{border-bottom-color:rgba(255,255,255,.18)}.hero .ln.sum{font-weight:700;border-top:1px solid rgba(255,255,255,.5);border-bottom:0;margin-bottom:4px}
 .m{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .mute{color:var(--mute);font-size:14px}
 .hint{color:var(--mute);font-size:13px;margin-top:6px}
@@ -123,6 +124,17 @@ function fixedFor(ym){
     .filter(f=>f.on!==false&&(f.freq!=='y'||Number(f.mon)===mon)).sort((a,b)=>(a.ord||0)-(b.ord||0));
 }
 const incList=m=>Object.entries((m&&m.inc)||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(a.ord||0)-(b.ord||0));
+const hasVal=v=>v!=null&&v!=='';
+/* credit cards of a month: m.cards {id:{name,amt,ord}}; months saved before 24.12 had one field m.card */
+function cardList(m){
+  if(m&&m.cards)return Object.entries(m.cards).map(([id,v])=>({id,...v})).sort((a,b)=>(a.ord||0)-(b.ord||0));
+  return [{id:'c1',name:'כרטיס ראשון',amt:m&&hasVal(m.card)?m.card:null,ord:0},{id:'c2',name:'כרטיס שני',amt:null,ord:1}];
+}
+function cardsPatch(m,extra){ // first edit of an old month: move the single card field into the cards map
+  const p={};
+  if(!m.cards){const o={};cardList(m).forEach(c=>{o[c.id]={name:c.name,amt:hasVal(c.amt)?num(c.amt):null,ord:c.ord}});p.cards=o;if('card' in m)p.card=DEL}
+  return Object.assign(p,extra);
+}
 function calc(ym){
   const m=S.months[ym]||{};
   const inc=incList(m).reduce((s,x)=>s+num(x.amt),0);
@@ -133,15 +145,16 @@ function calc(ym){
   const goalSet=m.goal!=null&&m.goal!=='';
   const goal=goalSet?num(m.goal):Math.max(0,Math.round(inc*0.1/100)*100);
   const canSpend=left-goal;
-  const hasCard=m.card!=null&&m.card!=='';
-  const card=hasCard?num(m.card):0,other=num(m.other);
+  const cards=cardList(m);
+  const hasCard=cards.some(c=>hasVal(c.amt));
+  const card=cards.reduce((s,c)=>s+(hasVal(c.amt)?num(c.amt):0),0),other=num(m.other);
   const variable=hasCard?card-fixCard:0;
   const spent=variable+other;
   const remain=canSpend-spent;
   const saved=inc-fixBank-card-other;
   let status='open';
   if(m.closed)status=saved>=goal?'good':(saved>=0?'mid':'bad');
-  return {m,inc,fx,fixBank,fixCard,fixTotal,left,goal,goalSet,canSpend,hasCard,card,other,variable,spent,remain,saved,status};
+  return {m,cards,inc,fx,fixBank,fixCard,fixTotal,left,goal,goalSet,canSpend,hasCard,card,other,variable,spent,remain,saved,status};
 }
 function daysLeft(ym){
   if(ym!==ymNow())return 0;
@@ -180,7 +193,10 @@ function startMonth(ym){
   const inc={};
   if(prev)incList(S.months[prev]).forEach((x,i)=>{inc[nid()]={name:x.name,amt:num(x.amt),ord:i}});
   else{inc[nid()]={name:'משכורת ראשונה',amt:0,ord:0};inc[nid()+'b']={name:'משכורת שנייה',amt:0,ord:1}}
-  const patch={started:true,inc};
+  const cards={};
+  if(prev)cardList(S.months[prev]).forEach((c,i)=>{cards[nid()+i]={name:c.name,amt:null,ord:i}});
+  else{cards[nid()+'a']={name:'כרטיס ראשון',amt:null,ord:0};cards[nid()+'b']={name:'כרטיס שני',amt:null,ord:1}}
+  const patch={started:true,inc,cards};
   if(prev&&S.months[prev].goal!=null&&S.months[prev].goal!=='')patch.goal=num(S.months[prev].goal);
   patchMonth(ym,patch);
 }
@@ -223,18 +239,27 @@ function monthView(){
     else t=`<b>יצא יותר ממה שנכנס</b>ההוצאות עברו את ההכנסות ב-${money(-c.saved)}.`;
     h+=`<div class="res ${c.status}">${t}</div>`;
   }
-  // hero: how much can be spent
+  // hero: the whole calculation, line by line, ending in what is left to spend
   const dl=daysLeft(ym);
   const over=c.hasCard&&c.remain<0;
+  const bigV=c.hasCard?c.remain:c.canSpend;
+  const bigL=c.hasCard?(over?'חרגתם מהתקציב ב':(m.closed?'נשאר מהתקציב':'נשאר לבזבז החודש')):'אפשר לבזבז החודש';
+  const subL=!m.closed&&dl>0&&bigV>0?`בערך ${money(bigV/dl)} ליום עד סוף החודש`:(over?'הוצאתם יותר ממה שתכננתם לבזבז':(c.hasCard?'':'אחרי ההוצאות הקבועות והחיסכון'));
+  const cardsIn=c.cards.filter(x=>hasVal(x.amt));
   h+=`<div class="card hero ${over?'over':''}">
-    <div class="sub">${c.hasCard&&!m.closed?'נשאר לבזבז החודש':'אפשר לבזבז החודש'}</div>
-    <div class="big">${money(c.hasCard&&!m.closed?c.remain:c.canSpend)}</div>
-    <div class="sub">${!m.closed&&dl>0&&(c.hasCard?c.remain:c.canSpend)>0?`בערך ${money((c.hasCard?c.remain:c.canSpend)/dl)} ליום עד סוף החודש`:(over&&!m.closed?'עברתם את הסכום שתכננתם לבזבז':'כדי להשאיר את החיסכון שתכננתם')}</div>
+    <div class="sub">${bigL}</div>
+    <div class="big">${money(Math.abs(bigV))}</div>
+    ${subL?`<div class="sub">${subL}</div>`:''}
     <div class="lines">
       <div class="ln"><span>נכנס</span>${money(c.inc)}</div>
-      <div class="ln"><span>הוצאות קבועות</span>${money(-c.fixTotal)}</div>
-      <div class="ln"><span>נשאר אחרי הקבועות</span>${money(c.left)}</div>
-      <div class="ln"><span>חיסכון שתכננתם</span>${money(-c.goal)}</div>
+      <div class="ln"><span>פחות הוצאות קבועות</span>${money(-c.fixTotal)}</div>
+      <div class="ln"><span>פחות חיסכון שתכננתם</span>${money(-c.goal)}</div>
+      <div class="ln sum"><span>= אפשר לבזבז</span>${money(c.canSpend)}</div>
+      ${c.hasCard?cardsIn.map(x=>`<div class="ln"><span>ירד מ${esc(x.name)}</span>${money(-num(x.amt))}</div>`).join('')
+        +(c.fixCard?`<div class="ln"><span>פחות קבועות באשראי (כבר נספרו למעלה)</span>${money(c.fixCard)}</div>`:'')
+        +(c.other?`<div class="ln"><span>הוצאות נוספות מהחשבון</span>${money(-c.other)}</div>`:'')
+        +`<div class="ln sum"><span>= ${c.remain>=0?'נשאר לבזבז':'חריגה'}</span>${money(c.remain)}</div>`
+        :(c.other?`<div class="ln"><span>הוצאות נוספות מהחשבון</span>${money(-c.other)}</div>`:'')}
     </div></div>`;
   // incomes
   const inc=incList(m);
@@ -244,6 +269,16 @@ function monthView(){
       ${m.closed?'':`<button class="x" data-act="incdel" data-id="${x.id}" aria-label="מחק">×</button>`}</div>`).join('')}
     ${m.closed?'':'<button class="ghost" data-act="incadd">+ הוספת הכנסה</button>'}
     <div class="tot"><span>סה״כ נכנס</span>${money(c.inc)}</div></div>`;
+  // credit cards + other
+  h+=`<div class="card"><h2>כמה ירד מהאשראי</h2>${c.cards.map(x=>`<div class="row">
+      <input class="nm" value="${esc(x.name)}" data-card="${x.id}" data-f="name" ${ro} aria-label="שם הכרטיס">
+      <input class="am" type="number" inputmode="decimal" step="any" value="${hasVal(x.amt)?esc(num(x.amt)):''}" placeholder="עוד לא ירד" data-card="${x.id}" data-f="amt" ${ro} aria-label="סכום">
+      ${m.closed?'':`<button class="x" data-act="carddel" data-id="${x.id}" aria-label="מחק">×</button>`}</div>`).join('')}
+    ${m.closed?'':'<button class="ghost" data-act="cardadd">+ הוספת כרטיס</button>'}
+    <div class="tot"><span>סה״כ ירד מהאשראי</span>${money(c.card)}</div>
+    <div class="hint">ממלאים בסוף החודש את הסכום שירד מהחשבון לכל כרטיס. אפשר לעדכן גם באמצע החודש, לפי האפליקציה של האשראי, כדי לראות כמה נשאר.</div>
+    <label>הוצאות נוספות מהחשבון (מזומן, ביט, העברות)</label><input type="number" inputmode="decimal" step="any" data-mf="other" value="${m.other?esc(num(m.other)):''}" placeholder="0" ${ro} style="direction:ltr;text-align:left">
+    </div>`;
   // goal
   h+=`<div class="card"><h2>כמה רוצים לחסוך החודש</h2><div class="goal"><input type="number" inputmode="decimal" step="any" data-mf="goal" value="${c.goalSet?esc(num(m.goal)):''}" placeholder="${esc(c.goal)}" ${ro}></div>
     <div class="hint">${c.goalSet?'הסכום הזה לא נכנס לתקציב לבזבוז.':`עד שתבחרו, היעד הוא 10% מההכנסות (${moneyT(c.goal)}).`}</div></div>`;
@@ -253,17 +288,6 @@ function monthView(){
     <div class="ln"><span>יורד בכרטיס האשראי</span>${money(c.fixCard)}</div>
     <div class="tot"><span>סה״כ קבועות</span>${money(c.fixTotal)}</div>
     ${m.closed?'<div class="hint">החודש סגור, לכן הרשימה נשמרה כמו שהייתה בסוף החודש.</div>':`<button class="ghost" data-tab="fixed">לרשימה המלאה ולעריכה</button>`}</div>`;
-  // card + other
-  h+=`<div class="card"><h2>כמה ירד מהאשראי</h2>
-    <label>הסכום שירד מהחשבון לחברת האשראי</label><input type="number" inputmode="decimal" step="any" data-mf="card" value="${c.hasCard?esc(num(m.card)):''}" placeholder="עוד לא ירד" ${ro} style="direction:ltr;text-align:left">
-    <div class="hint">ממלאים בסוף החודש. אפשר לעדכן גם באמצע החודש, לפי מה שמופיע באפליקציה של האשראי, כדי לראות כמה נשאר.</div>
-    <label>הוצאות נוספות מהחשבון (מזומן, ביט, העברות)</label><input type="number" inputmode="decimal" step="any" data-mf="other" value="${m.other?esc(num(m.other)):''}" placeholder="0" ${ro} style="direction:ltr;text-align:left">
-    ${c.hasCard?`<div style="margin-top:10px">
-      <div class="ln"><span>ירד מהאשראי</span>${money(c.card)}</div>
-      <div class="ln"><span>מתוכו הוצאות קבועות באשראי</span>${money(-c.fixCard)}</div>
-      <div class="ln"><span>הוצאות שוטפות (אשראי ונוספות)</span>${money(c.spent)}</div>
-      <div class="ln"><b>${c.remain>=0?'נשאר מהתקציב':'חריגה מהתקציב'}</b><b>${money(Math.abs(c.remain))}</b></div></div>`:''}
-    </div>`;
   if(m.closed)h+=`<button class="wide" data-act="mreopen">לפתוח את החודש מחדש לעריכה</button>`;
   else h+=`<button class="pri wide" data-act="mclose" ${c.hasCard?'':'disabled'}>לסיים את החודש ולראות אם עמדנו בתקציב</button>${c.hasCard?'':'<div class="hint" style="text-align:center">אפשר לסיים אחרי שממלאים כמה ירד מהאשראי.</div>'}`;
   return h;
@@ -381,6 +405,8 @@ document.addEventListener('click',e=>{
   else if(a==='mnow'){VIEW.ym=ymNow();render(true)}
   else if(a==='mstart')startMonth(VIEW.ym);
   else if(a==='incadd'){const m=S.months[VIEW.ym]||{};const o=incList(m).reduce((s,x)=>Math.max(s,(x.ord||0)+1),0);patchMonth(VIEW.ym,{['inc.'+nid()]:{name:'הכנסה',amt:0,ord:o}})}
+  else if(a==='cardadd'){const m=S.months[VIEW.ym]||{};const o=cardList(m).reduce((s,x)=>Math.max(s,(x.ord||0)+1),0);patchMonth(VIEW.ym,cardsPatch(m,{['cards.'+nid()]:{name:'כרטיס נוסף',amt:null,ord:o}}))}
+  else if(a==='carddel'){const id=t.dataset.id,m=S.months[VIEW.ym]||{};const x=cardList(m).find(c=>c.id===id);ask(`למחוק את "${esc(x&&x.name)}"?`,'מחיקה',()=>{const mm=S.months[VIEW.ym]||{};const p=cardsPatch(mm,{});if(p.cards)delete p.cards[id];else p['cards.'+id]=DEL;patchMonth(VIEW.ym,p)},true)}
   else if(a==='incdel'){const id=t.dataset.id;const x=(S.months[VIEW.ym].inc||{})[id];ask(`למחוק את "${esc(x&&x.name)}"?`,'מחיקה',()=>patchMonth(VIEW.ym,{['inc.'+id]:DEL}),true)}
   else if(a==='mclose'){const ym=VIEW.ym;ask(`לסיים את ${ymLabel(ym)}? אפשר לפתוח אותו מחדש אחר כך.`,'סיום החודש',()=>{const snap=fixedFor(ym).map(f=>({id:f.id,name:f.name,amt:num(f.amt),how:f.how==='card'?'card':'bank'}));patchMonth(ym,{closed:true,snap});window.scrollTo(0,0)})}
   else if(a==='mreopen')patchMonth(VIEW.ym,{closed:false,snap:DEL});
@@ -399,6 +425,11 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target;if(!t.closest('#app'))return;
   if(t.dataset.inc){const v=t.dataset.f==='amt'?num(t.value):t.value.trim()||'הכנסה';patchMonth(VIEW.ym,{['inc.'+t.dataset.inc+'.'+t.dataset.f]:v})}
+  else if(t.dataset.card){const m=S.months[VIEW.ym]||{};const raw=t.value.trim();
+    const v=t.dataset.f==='amt'?(raw===''?null:num(raw)):(raw||'כרטיס');
+    const p=cardsPatch(m,{});
+    if(p.cards)p.cards[t.dataset.card][t.dataset.f]=v;else p['cards.'+t.dataset.card+'.'+t.dataset.f]=v;
+    patchMonth(VIEW.ym,p)}
   else if(t.dataset.mf){const raw=t.value.trim();patchMonth(VIEW.ym,{[t.dataset.mf]:raw===''?(t.dataset.mf==='other'?0:null):num(raw)})}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#app input'))e.target.blur()});

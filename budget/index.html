@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>התקציב שלנו</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#1f7a5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="התקציב שלנו">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#f4f8f6;--card:#fff;--ink:#15241e;--mute:#5d6f67;--line:#dfe8e3;--acc:#1f7a5a;--deep:#143a2c;--bad:#c0392b;--warn:#b7791f;--ok:#2f855a;--chip:#e8f2ed;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;touch-action:pan-y;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.45;padding-top:env(safe-area-inset-top,0px)}
+#app{max-width:640px;margin:0 auto;padding:12px 14px calc(96px + env(safe-area-inset-bottom,0px))}
+h2{font-size:17px;margin:0 0 8px;padding-inline-start:10px;border-inline-start:4px solid var(--acc)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:var(--chip);color:var(--ink)}
+button.pri{background:var(--acc);color:#fff;font-weight:700}
+button.dng{background:var(--bad);color:#fff;font-weight:700}
+button.del{background:none;color:var(--bad);padding:6px 10px}
+button.ghost{background:none;color:var(--acc);padding:6px 8px;font-weight:500}
+button.wide{width:100%;margin-top:8px}
+button:disabled{opacity:.45}
+input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:90px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.top h1{font-size:22px;margin:0}
+.cloud{background:#fff;border:1px solid var(--line);padding:6px 12px;font-size:14px;color:var(--mute)}
+.cloud .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b8c4be;margin-inline-end:6px;vertical-align:middle}
+.cloud.on .dot{background:var(--ok)}.cloud.err .dot{background:var(--bad)}.cloud.wait .dot{background:var(--warn)}
+.mbar{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:12px}
+.mbar button{background:none;font-size:22px;padding:4px 16px;color:var(--acc)}
+.mbar b{font-size:18px}
+.mbar small{display:block;text-align:center;color:var(--mute);font-size:12px;font-weight:400}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(20,40,30,.05),0 6px 16px rgba(20,40,30,.04)}
+.hero{background:linear-gradient(135deg,#1f7a5a,#143a2c);color:#fff;border:0}
+.hero .big{font-size:34px;font-weight:700;line-height:1.1;margin:2px 0 4px}
+.hero .sub{opacity:.85;font-size:14px}
+.hero.over{background:linear-gradient(135deg,#b4483b,#5a1f19)}
+.lines{margin-top:10px;border-top:1px solid rgba(255,255,255,.2);padding-top:8px}
+.ln{display:flex;justify-content:space-between;font-size:15px;padding:2px 0}
+.card .ln{border-bottom:1px dashed var(--line);padding:6px 0}.card .ln:last-child{border-bottom:0}
+.m{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.mute{color:var(--mute);font-size:14px}
+.hint{color:var(--mute);font-size:13px;margin-top:6px}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.row input.nm{flex:1.4}.row input.am{flex:1;direction:ltr;text-align:left}
+.row .x{background:none;color:var(--bad);padding:6px 8px;font-size:20px;line-height:1}
+.tot{display:flex;justify-content:space-between;font-weight:700;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.goal{display:flex;gap:8px;align-items:center}.goal input{direction:ltr;text-align:left}
+.res{border-radius:16px;padding:14px;margin-bottom:10px;font-size:16px}
+.res b{font-size:20px;display:block;margin-bottom:4px}
+.res.good{background:#e0f3e8;color:#1d5c3c}.res.mid{background:#fdf1d8;color:#7a4f0f}.res.bad{background:#fde8e5;color:#8c2a20}
+.fx{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:right;background:#fff;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 2px}
+.fx:last-child{border-bottom:0}
+.fx.off{opacity:.5}
+.fx .nm{font-weight:500}.fx .mute{display:block;font-size:12px}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;background:none;padding:8px 4px}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:700;color:var(--acc)}
+.hist{display:block;width:100%;text-align:right;background:#fff}
+.hist .h1{display:flex;justify-content:space-between;align-items:center}
+.pill{display:inline-block;border-radius:20px;padding:2px 11px;font-size:13px;font-weight:700}
+.pill.good{background:#e0f3e8;color:var(--ok)}.pill.mid{background:#fdf1d8;color:var(--warn)}.pill.bad{background:#fde8e5;color:var(--bad)}.pill.open{background:var(--chip);color:var(--mute)}
+.bar{height:8px;background:var(--chip);border-radius:6px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.empty{color:var(--mute);text-align:center;padding:24px 8px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav div{display:flex;max-width:640px;width:100%;gap:6px}
+nav button{flex:1;background:none;color:var(--mute);padding:8px 4px;font-size:15px}
+nav button.on{background:var(--chip);color:var(--acc);font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(10,25,18,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h2{margin-bottom:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.tbox{background:var(--chip);border-radius:12px;padding:12px;margin:10px 0}
+.tbox ol{margin:6px 0 0;padding-inline-start:20px}.tbox li{margin:4px 0}
+textarea.rules{direction:ltr;font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:180px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px}.chk input{width:auto}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav><div><button data-tab="month">החודש</button><button data-tab="fixed">הוצאות קבועות</button><button data-tab="hist">היסטוריה</button></div></nav>
+<script>
+/* התקציב שלנו: תקציב חודשי משותף לבית.
+   Data lives on the device (localStorage) and, once a Firebase project is connected, in Firestore:
+     households/{ownerUid}                 {owner, emails[], created}
+     households/{ownerUid}/fixed/{id}      one fixed expense
+     households/{ownerUid}/months/{yyyy-mm} one month: incomes, goal, card, other, closed, snap
+   Only the owner and the verified emails listed in the household doc can read or write (see RULES). */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{const n=parseFloat(String(v??'').replace(/[,₪\s]/g,''));return isFinite(n)?Math.round(n*100)/100:0};
+const NF=new Intl.NumberFormat('he-IL',{maximumFractionDigits:0});
+const money=n=>`<span class="m">${n<0?'-':''}${NF.format(Math.abs(Math.round(n)))} ₪</span>`;
+const moneyT=n=>`${n<0?'-':''}${NF.format(Math.abs(Math.round(n)))} ₪`;
+const MONTHS=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const ymNow=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const ymAdd=(ym,k)=>{let [y,m]=ym.split('-').map(Number);m+=k;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+'-'+String(m).padStart(2,'0')};
+const ymLabel=ym=>{const [y,m]=ym.split('-').map(Number);return MONTHS[m-1]+' '+y};
+const ymMon=ym=>Number(ym.split('-')[1]);
+const daysIn=ym=>{const [y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDate()};
+
+const LK='bud_local',CK='bud_cache',CFGK='bud_fbcfg',HIDK='bud_hid';
+let S={fixed:{},months:{}};
+let VIEW={tab:'month',ym:ymNow()};
+try{const d=JSON.parse(localStorage.getItem(LK));if(d&&d.fixed&&d.months)S=d}catch(e){}
+
+/* ---------- calculations ---------- */
+function fixedFor(ym){
+  const m=S.months[ym];
+  if(m&&m.closed&&Array.isArray(m.snap))return m.snap;
+  const mon=ymMon(ym);
+  return Object.entries(S.fixed).map(([id,f])=>({id,...f}))
+    .filter(f=>f.on!==false&&(f.freq!=='y'||Number(f.mon)===mon)).sort((a,b)=>(a.ord||0)-(b.ord||0));
+}
+const incList=m=>Object.entries((m&&m.inc)||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(a.ord||0)-(b.ord||0));
+function calc(ym){
+  const m=S.months[ym]||{};
+  const inc=incList(m).reduce((s,x)=>s+num(x.amt),0);
+  const fx=fixedFor(ym);
+  const fixBank=fx.filter(f=>f.how!=='card').reduce((s,f)=>s+num(f.amt),0);
+  const fixCard=fx.filter(f=>f.how==='card').reduce((s,f)=>s+num(f.amt),0);
+  const fixTotal=fixBank+fixCard,left=inc-fixTotal;
+  const goalSet=m.goal!=null&&m.goal!=='';
+  const goal=goalSet?num(m.goal):Math.max(0,Math.round(inc*0.1/100)*100);
+  const canSpend=left-goal;
+  const hasCard=m.card!=null&&m.card!=='';
+  const card=hasCard?num(m.card):0,other=num(m.other);
+  const variable=hasCard?card-fixCard:0;
+  const spent=variable+other;
+  const remain=canSpend-spent;
+  const saved=inc-fixBank-card-other;
+  let status='open';
+  if(m.closed)status=saved>=goal?'good':(saved>=0?'mid':'bad');
+  return {m,inc,fx,fixBank,fixCard,fixTotal,left,goal,goalSet,canSpend,hasCard,card,other,variable,spent,remain,saved,status};
+}
+function daysLeft(ym){
+  if(ym!==ymNow())return 0;
+  return daysIn(ym)-new Date().getDate()+1;
+}
+
+/* ---------- writes (local first, then cloud) ---------- */
+const DEL=undefined;
+function persist(){try{localStorage.setItem(CLOUD.on?CK:LK,JSON.stringify(CLOUD.on?{...S,_hid:CLOUD.hid}:S))}catch(e){}}
+function putFixed(id,obj){
+  if(obj)S.fixed[id]=obj;else delete S.fixed[id];
+  persist();render();
+  if(CLOUD.on){const ref=fb.fs.doc(CLOUD.path+'/fixed/'+id);(obj?ref.set(obj):ref.delete()).catch(cloudErr)}
+}
+function patchMonth(ym,patch){
+  const m=S.months[ym]||(S.months[ym]={});
+  for(const [k,v] of Object.entries(patch)){
+    const p=k.split('.');let o=m;for(let i=0;i<p.length-1;i++)o=o[p[i]]||(o[p[i]]={});
+    if(v===DEL)delete o[p[p.length-1]];else o[p[p.length-1]]=v;
+  }
+  persist();render();
+  if(CLOUD.on){
+    const FV=firebase.firestore.FieldValue,body={};
+    for(const [k,v] of Object.entries(patch)){
+      const p=k.split('.');let o=body;for(let i=0;i<p.length-1;i++)o=o[p[i]]||(o[p[i]]={});
+      o[p[p.length-1]]=v===DEL?FV.delete():v;
+    }
+    fb.fs.doc(CLOUD.path+'/months/'+ym).set(body,{merge:true}).catch(cloudErr);
+  }
+}
+function cloudErr(e){CLOUD.err=e&&(e.code||e.message)||'';setSync('err')}
+
+function startMonth(ym){
+  // copy incomes (names and amounts) and the savings goal from the latest earlier month
+  const prev=Object.keys(S.months).filter(k=>k<ym&&incList(S.months[k]).length).sort().pop();
+  const inc={};
+  if(prev)incList(S.months[prev]).forEach((x,i)=>{inc[nid()]={name:x.name,amt:num(x.amt),ord:i}});
+  else{inc[nid()]={name:'משכורת ראשונה',amt:0,ord:0};inc[nid()+'b']={name:'משכורת שנייה',amt:0,ord:1}}
+  const patch={started:true,inc};
+  if(prev&&S.months[prev].goal!=null&&S.months[prev].goal!=='')patch.goal=num(S.months[prev].goal);
+  patchMonth(ym,patch);
+}
+
+/* ---------- render ---------- */
+let renderPending=false;
+function render(force){
+  const ae=document.activeElement;
+  if(!force&&ae&&ae.closest&&ae.closest('#app')&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)){renderPending=true;return}
+  renderPending=false;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===VIEW.tab));
+  let h=`<div class="top"><h1>התקציב שלנו</h1><button class="cloud ${syncClass()}" data-act="cloud"><span class="dot"></span>${esc(syncLabel())}</button></div>`;
+  if(VIEW.tab==='month')h+=monthView();
+  else if(VIEW.tab==='fixed')h+=fixedView();
+  else h+=histView();
+  $('#app').innerHTML=h;
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(renderPending)render()},250));
+
+function monthBar(){
+  const now=ymNow();
+  return `<div class="mbar"><button data-act="mprev" aria-label="חודש קודם">›</button><div><b>${ymLabel(VIEW.ym)}</b>${VIEW.ym!==now?`<small><button class="ghost" data-act="mnow" style="font-size:12px;padding:0">חזרה לחודש הנוכחי</button></small>`:''}</div><button data-act="mnext" aria-label="חודש הבא">‹</button></div>`;
+}
+function monthView(){
+  const ym=VIEW.ym,c=calc(ym),m=c.m;
+  let h=monthBar();
+  if(!m.started){
+    const hasFixed=Object.keys(S.fixed).length>0;
+    return h+`<div class="card empty"><p>עוד לא התחלתם את ${ymLabel(ym)}.</p>
+      <button class="pri" data-act="mstart">להתחיל את החודש</button>
+      <div class="hint">ההכנסות והיעד לחיסכון יועתקו מהחודש הקודם, ואפשר לשנות אותם.</div>
+      ${hasFixed?'':'<div class="hint">כדאי להתחיל ברשימת <button class="ghost" data-tab="fixed" style="padding:0">ההוצאות הקבועות</button>.</div>'}</div>`;
+  }
+  const ro=m.closed?'disabled':'';
+  if(m.closed){
+    const d=c.saved-c.goal;
+    let t='';
+    if(c.status==='good')t=`<b>🎉 עמדתם בתקציב!</b>חסכתם ${money(c.saved)} החודש${d>0?`, ${money(d)} יותר מהיעד`:''}.`;
+    else if(c.status==='mid')t=`<b>חרגתם מהתקציב ב-${money(-d)}</b>עדיין נשאר עודף של ${money(c.saved)}, אבל פחות מהיעד לחיסכון (${money(c.goal)}).`;
+    else t=`<b>יצא יותר ממה שנכנס</b>ההוצאות עברו את ההכנסות ב-${money(-c.saved)}.`;
+    h+=`<div class="res ${c.status}">${t}</div>`;
+  }
+  // hero: how much can be spent
+  const dl=daysLeft(ym);
+  const over=c.hasCard&&c.remain<0;
+  h+=`<div class="card hero ${over?'over':''}">
+    <div class="sub">${c.hasCard&&!m.closed?'נשאר לבזבז החודש':'אפשר לבזבז החודש'}</div>
+    <div class="big">${money(c.hasCard&&!m.closed?c.remain:c.canSpend)}</div>
+    <div class="sub">${!m.closed&&dl>0&&(c.hasCard?c.remain:c.canSpend)>0?`בערך ${money((c.hasCard?c.remain:c.canSpend)/dl)} ליום עד סוף החודש`:(over&&!m.closed?'עברתם את הסכום שתכננתם לבזבז':'כדי להשאיר את החיסכון שתכננתם')}</div>
+    <div class="lines">
+      <div class="ln"><span>נכנס</span>${money(c.inc)}</div>
+      <div class="ln"><span>הוצאות קבועות</span>${money(-c.fixTotal)}</div>
+      <div class="ln"><span>נשאר אחרי הקבועות</span>${money(c.left)}</div>
+      <div class="ln"><span>חיסכון שתכננתם</span>${money(-c.goal)}</div>
+    </div></div>`;
+  // incomes
+  const inc=incList(m);
+  h+=`<div class="card"><h2>כמה נכנס החודש</h2>${inc.map(x=>`<div class="row">
+      <input class="nm" value="${esc(x.name)}" data-inc="${x.id}" data-f="name" ${ro} aria-label="שם ההכנסה">
+      <input class="am" type="number" inputmode="decimal" step="any" value="${x.amt?esc(x.amt):''}" placeholder="0" data-inc="${x.id}" data-f="amt" ${ro} aria-label="סכום">
+      ${m.closed?'':`<button class="x" data-act="incdel" data-id="${x.id}" aria-label="מחק">×</button>`}</div>`).join('')}
+    ${m.closed?'':'<button class="ghost" data-act="incadd">+ הוספת הכנסה</button>'}
+    <div class="tot"><span>סה״כ נכנס</span>${money(c.inc)}</div></div>`;
+  // goal
+  h+=`<div class="card"><h2>כמה רוצים לחסוך החודש</h2><div class="goal"><input type="number" inputmode="decimal" step="any" data-mf="goal" value="${c.goalSet?esc(num(m.goal)):''}" placeholder="${esc(c.goal)}" ${ro}></div>
+    <div class="hint">${c.goalSet?'הסכום הזה לא נכנס לתקציב לבזבוז.':`עד שתבחרו, היעד הוא 10% מההכנסות (${moneyT(c.goal)}).`}</div></div>`;
+  // fixed summary
+  h+=`<div class="card"><h2>הוצאות קבועות החודש</h2>
+    <div class="ln"><span>יורד מהחשבון (הוראות קבע)</span>${money(c.fixBank)}</div>
+    <div class="ln"><span>יורד בכרטיס האשראי</span>${money(c.fixCard)}</div>
+    <div class="tot"><span>סה״כ קבועות</span>${money(c.fixTotal)}</div>
+    ${m.closed?'<div class="hint">החודש סגור, לכן הרשימה נשמרה כמו שהייתה בסוף החודש.</div>':`<button class="ghost" data-tab="fixed">לרשימה המלאה ולעריכה</button>`}</div>`;
+  // card + other
+  h+=`<div class="card"><h2>כמה ירד מהאשראי</h2>
+    <label>הסכום שירד מהחשבון לחברת האשראי</label><input type="number" inputmode="decimal" step="any" data-mf="card" value="${c.hasCard?esc(num(m.card)):''}" placeholder="עוד לא ירד" ${ro} style="direction:ltr;text-align:left">
+    <div class="hint">ממלאים בסוף החודש. אפשר לעדכן גם באמצע החודש, לפי מה שמופיע באפליקציה של האשראי, כדי לראות כמה נשאר.</div>
+    <label>הוצאות נוספות מהחשבון (מזומן, ביט, העברות)</label><input type="number" inputmode="decimal" step="any" data-mf="other" value="${m.other?esc(num(m.other)):''}" placeholder="0" ${ro} style="direction:ltr;text-align:left">
+    ${c.hasCard?`<div style="margin-top:10px">
+      <div class="ln"><span>ירד מהאשראי</span>${money(c.card)}</div>
+      <div class="ln"><span>מתוכו הוצאות קבועות באשראי</span>${money(-c.fixCard)}</div>
+      <div class="ln"><span>הוצאות שוטפות (אשראי ונוספות)</span>${money(c.spent)}</div>
+      <div class="ln"><b>${c.remain>=0?'נשאר מהתקציב':'חריגה מהתקציב'}</b><b>${money(Math.abs(c.remain))}</b></div></div>`:''}
+    </div>`;
+  if(m.closed)h+=`<button class="wide" data-act="mreopen">לפתוח את החודש מחדש לעריכה</button>`;
+  else h+=`<button class="pri wide" data-act="mclose" ${c.hasCard?'':'disabled'}>לסיים את החודש ולראות אם עמדנו בתקציב</button>${c.hasCard?'':'<div class="hint" style="text-align:center">אפשר לסיים אחרי שממלאים כמה ירד מהאשראי.</div>'}`;
+  return h;
+}
+function fixedView(){
+  const L=Object.entries(S.fixed).map(([id,f])=>({id,...f})).sort((a,b)=>(a.ord||0)-(b.ord||0));
+  const row=f=>`<button class="fx ${f.on===false?'off':''}" data-act="fxedit" data-id="${f.id}"><span><span class="nm">${esc(f.name)}</span><span class="mute">${f.how==='card'?'באשראי':'מהחשבון'}${f.freq==='y'?' · פעם בשנה, ב'+MONTHS[(Number(f.mon)||1)-1]:''}${f.on===false?' · מושהה':''}</span></span>${money(num(f.amt))}</button>`;
+  const monthly=L.filter(f=>f.freq!=='y'),yearly=L.filter(f=>f.freq==='y');
+  const act=monthly.filter(f=>f.on!==false);
+  const sb=act.filter(f=>f.how!=='card').reduce((s,f)=>s+num(f.amt),0),sc=act.filter(f=>f.how==='card').reduce((s,f)=>s+num(f.amt),0);
+  let h=`<div class="card hero"><div class="sub">הוצאות קבועות בכל חודש</div><div class="big">${money(sb+sc)}</div>
+    <div class="lines"><div class="ln"><span>מהחשבון</span>${money(sb)}</div><div class="ln"><span>באשראי</span>${money(sc)}</div></div></div>`;
+  h+=`<div class="card"><h2>כל חודש</h2>${monthly.length?monthly.map(row).join(''):'<div class="empty">עוד אין הוצאות קבועות. לדוגמה: שכירות או משכנתא, ביטוחים, אינטרנט, סלולר, מנויים.</div>'}</div>`;
+  if(yearly.length)h+=`<div class="card"><h2>פעם בשנה</h2>${yearly.map(row).join('')}<div class="hint">נכנסות לתקציב רק בחודש שבו הן יורדות.</div></div>`;
+  h+=`<button class="pri wide" data-act="fxadd">+ הוספת הוצאה קבועה</button><button class="wide" data-act="fxpaste">הדבקת רשימה</button>
+    <div class="hint">שינויים כאן משפיעים על החודשים הפתוחים. חודשים שסיימתם נשארים כמו שהיו.</div>`;
+  return h;
+}
+function histView(){
+  const ks=Object.keys(S.months).filter(k=>S.months[k].started).sort().reverse();
+  if(!ks.length)return '<div class="card empty">כאן יופיעו החודשים שלכם, עם כמה חסכתם בכל חודש.</div>';
+  const closed=ks.map(k=>calc(k)).filter(c=>c.m.closed);
+  const tot=closed.reduce((s,c)=>s+c.saved,0),good=closed.filter(c=>c.status==='good').length;
+  let h=closed.length?`<div class="card hero"><div class="sub">סה״כ חסכתם ב-${closed.length} חודשים</div><div class="big">${money(tot)}</div><div class="sub">עמדתם בתקציב ב-${good} מתוך ${closed.length} חודשים</div></div>`:'';
+  h+=ks.map(k=>{const c=calc(k);
+    const lab={good:'עמדתם בתקציב',mid:'חריגה קטנה',bad:'חריגה',open:'פתוח'}[c.status];
+    const pct=c.goal>0?Math.max(0,Math.min(100,c.saved/c.goal*100)):(c.saved>=0?100:0);
+    return `<button class="card hist" data-act="hgo" data-ym="${k}"><div class="h1"><b>${ymLabel(k)}</b><span class="pill ${c.status}">${lab}</span></div>
+      <div class="mute">נכנס ${money(c.inc)} · קבועות ${money(c.fixTotal)}${c.m.closed?` · נחסך ${money(c.saved)} מתוך יעד ${money(c.goal)}`:` · אפשר לבזבז ${money(c.canSpend)}`}</div>
+      ${c.m.closed?`<div class="bar"><i style="width:${pct}%;${c.status==='good'?'':'background:var(--'+(c.status==='mid'?'warn':'bad')+')'}"></i></div>`:''}</button>`}).join('');
+  h+=`<div style="text-align:center;margin-top:14px"><button class="ghost" data-act="backup">גיבוי ושחזור</button></div>`;
+  return h;
+}
+
+/* ---------- modals ---------- */
+function modal(html){const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="sheet">'+html+'</div>';document.body.appendChild(m);return m}
+function closeAll(){document.querySelectorAll('.modal').forEach(m=>m.remove());if(renderPending)render()}
+function ask(text,yes,fn,danger){const m=modal(`<p style="font-size:17px">${text}</p><div class="row2"><button data-act="cancel">ביטול</button><button class="${danger?'dng':'pri'}" data-act="yes">${esc(yes)}</button></div>`);m._yes=fn}
+function fixedModal(id){
+  const f=id?S.fixed[id]:{name:'',amt:'',how:'bank',freq:'m',mon:ymMon(ymNow()),on:true};
+  const m=modal(`<h2>${id?'עריכת הוצאה קבועה':'הוצאה קבועה חדשה'}</h2>
+    <label>שם</label><input id="fname" value="${esc(f.name)}" placeholder="לדוגמה: ביטוח בריאות">
+    <label>סכום</label><input id="famt" type="number" inputmode="decimal" step="any" value="${f.amt!==''?esc(num(f.amt)):''}" style="direction:ltr;text-align:left">
+    <label>איך זה יורד?</label><div class="seg" id="fhow"><button data-v="bank" class="${f.how!=='card'?'on':''}">מהחשבון</button><button data-v="card" class="${f.how==='card'?'on':''}">בכרטיס אשראי</button></div>
+    <div class="hint">חשוב לסמן נכון: הוצאה באשראי כבר כלולה בסכום שירד מהאשראי, ולכן לא נספרת פעמיים.</div>
+    <label>כל כמה זמן?</label><div class="seg" id="ffreq"><button data-v="m" class="${f.freq!=='y'?'on':''}">כל חודש</button><button data-v="y" class="${f.freq==='y'?'on':''}">פעם בשנה</button></div>
+    <div id="fmonw" style="${f.freq==='y'?'':'display:none'}"><label>באיזה חודש זה יורד?</label><select id="fmon">${MONTHS.map((n,i)=>`<option value="${i+1}" ${Number(f.mon)===i+1?'selected':''}>${n}</option>`).join('')}</select></div>
+    <label class="chk"><input type="checkbox" id="fon" ${f.on!==false?'checked':''}> פעיל (אפשר להשהות בלי למחוק)</label>
+    <div class="row2"><button data-act="cancel">ביטול</button><button class="pri" data-act="fxsave">שמירה</button></div>
+    ${id?'<div style="text-align:center;margin-top:8px"><button class="del" data-act="fxdel">מחיקה</button></div>':''}`);
+  m._id=id;
+  m.querySelectorAll('.seg').forEach(sg=>sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(sg.id==='ffreq')$('#fmonw').style.display=b.dataset.v==='y'?'':'none'}));
+}
+function saveFixed(m){
+  const name=$('#fname').value.trim();if(!name){alert('צריך לתת שם להוצאה');return}
+  const seg=id=>(m.querySelector('#'+id+' button.on')||{}).dataset.v;
+  const id=m._id||nid(),old=S.fixed[id]||{};
+  const ords=Object.values(S.fixed).map(x=>x.ord||0);
+  const obj={name,amt:num($('#famt').value),how:seg('fhow')==='card'?'card':'bank',freq:seg('ffreq')==='y'?'y':'m',mon:Number($('#fmon').value)||1,on:$('#fon').checked,ord:old.ord!=null?old.ord:(ords.length?Math.max(...ords)+1:0)};
+  closeAll();putFixed(id,obj);
+}
+function parseList(txt){
+  const out=[];
+  txt.split(/\n/).forEach(line=>{
+    const s=line.trim();if(!s)return;
+    const mm=s.match(/^(.*?)[\s:\-–]*(\d[\d,]*(?:\.\d+)?)\s*(?:₪|ש"ח|שח)?\s*(.*)$/);
+    if(!mm||!mm[1].trim())return;
+    const rest=mm[3]||'',y=rest.match(/שנתי\s*(\d{1,2})?/);
+    out.push({name:mm[1].replace(/[\s:\-–]+$/,'').trim(),amt:num(mm[2]),how:/אשראי/.test(rest)?'card':'bank',freq:y?'y':'m',mon:y&&y[1]&&+y[1]>=1&&+y[1]<=12?+y[1]:ymMon(ymNow()),on:true});
+  });
+  return out;
+}
+function pasteModal(){
+  modal(`<h2>הדבקת רשימה</h2><div class="tbox">שורה לכל הוצאה: שם ואחריו סכום.<br>אם זה יורד באשראי, מוסיפים בסוף "אשראי".<br>אם זה פעם בשנה, מוסיפים "שנתי" ומספר החודש.<div class="hint" style="direction:rtl">לדוגמה:<br>ביטוח בריאות 295<br>נטפליקס 32.90 אשראי<br>מנוי שנתי 499 אשראי שנתי 6</div></div>
+    <textarea id="plist" placeholder="שם הוצאה 100"></textarea><div class="hint" id="pprev"></div>
+    <div class="row2"><button data-act="cancel">ביטול</button><button class="pri" data-act="pastesave">הוספה</button></div>`);
+  $('#plist').addEventListener('input',()=>{const L=parseList($('#plist').value);$('#pprev').textContent=L.length?`יתווספו ${L.length} הוצאות, סה״כ ${moneyT(L.reduce((s,x)=>s+(x.freq==='y'?0:x.amt),0))} בחודש`:''});
+}
+function savePaste(){
+  const L=parseList($('#plist').value);if(!L.length){alert('לא מצאתי שורות עם שם וסכום');return}
+  const ords=Object.values(S.fixed).map(x=>x.ord||0);let o=ords.length?Math.max(...ords)+1:0;
+  closeAll();L.forEach(f=>putFixed(nid()+Math.random().toString(36).slice(2,4),{...f,ord:o++}));
+}
+function backupModal(){
+  modal(`<h2>גיבוי ושחזור</h2><p class="mute">הגיבוי הוא קובץ עם כל הנתונים. כדאי לשמור אותו בקבצים או לשלוח לעצמכם.</p>
+    <button class="pri wide" data-act="bkdown">שמירת קובץ גיבוי</button>
+    <button class="wide" data-act="bkup">שחזור מקובץ גיבוי</button><input type="file" id="bkfile" accept=".json,application/json" style="display:none">
+    <div class="row2"><button data-act="cancel">סגירה</button><span></span></div>`);
+  $('#bkfile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{
+    try{const d=JSON.parse(r.result);if(!d||!d.fixed||!d.months)throw 0;
+      ask('לשחזר מהגיבוי? הנתונים מהקובץ יחליפו פריטים עם אותו מזהה, ושאר הנתונים יישארו.','שחזור',()=>{
+        Object.entries(d.fixed).forEach(([id,v])=>putFixed(id,v));
+        Object.entries(d.months).forEach(([ym,v])=>{if(/^\d{4}-\d{2}$/.test(ym)){const p={};Object.entries(v).forEach(([k,x])=>p[k]=x);patchMonth(ym,p)}});
+        alert('שוחזר ✔')});
+    }catch(_){alert('הקובץ לא נראה כמו גיבוי של האפליקציה')}};r.readAsText(f)});
+}
+function downloadBackup(){
+  const name='budget-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+  const file=typeof File==='function'?new File([blob],name,{type:'application/json'}):null;
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
+  const mod=t.closest('.modal');
+  if(t.dataset.tab){VIEW.tab=t.dataset.tab;closeAll();render(true);window.scrollTo(0,0);return}
+  const a=t.dataset.act;
+  if(a==='cancel'){closeAll();return}
+  if(a==='yes'){const fn=mod&&mod._yes;closeAll();if(fn)fn();return}
+  if(a==='mprev'){VIEW.ym=ymAdd(VIEW.ym,-1);render(true)}
+  else if(a==='mnext'){VIEW.ym=ymAdd(VIEW.ym,1);render(true)}
+  else if(a==='mnow'){VIEW.ym=ymNow();render(true)}
+  else if(a==='mstart')startMonth(VIEW.ym);
+  else if(a==='incadd'){const m=S.months[VIEW.ym]||{};const o=incList(m).reduce((s,x)=>Math.max(s,(x.ord||0)+1),0);patchMonth(VIEW.ym,{['inc.'+nid()]:{name:'הכנסה',amt:0,ord:o}})}
+  else if(a==='incdel'){const id=t.dataset.id;const x=(S.months[VIEW.ym].inc||{})[id];ask(`למחוק את "${esc(x&&x.name)}"?`,'מחיקה',()=>patchMonth(VIEW.ym,{['inc.'+id]:DEL}),true)}
+  else if(a==='mclose'){const ym=VIEW.ym;ask(`לסיים את ${ymLabel(ym)}? אפשר לפתוח אותו מחדש אחר כך.`,'סיום החודש',()=>{const snap=fixedFor(ym).map(f=>({id:f.id,name:f.name,amt:num(f.amt),how:f.how==='card'?'card':'bank'}));patchMonth(ym,{closed:true,snap});window.scrollTo(0,0)})}
+  else if(a==='mreopen')patchMonth(VIEW.ym,{closed:false,snap:DEL});
+  else if(a==='fxadd')fixedModal(null);
+  else if(a==='fxedit')fixedModal(t.dataset.id);
+  else if(a==='fxsave')saveFixed(mod);
+  else if(a==='fxdel'){const id=mod._id,n=(S.fixed[id]||{}).name;closeAll();ask(`למחוק את "${esc(n)}"? חודשים שכבר סיימתם לא ישתנו.`,'מחיקה',()=>putFixed(id,null),true)}
+  else if(a==='fxpaste')pasteModal();
+  else if(a==='pastesave')savePaste();
+  else if(a==='hgo'){VIEW.ym=t.dataset.ym;VIEW.tab='month';render(true);window.scrollTo(0,0)}
+  else if(a==='backup')backupModal();
+  else if(a==='bkdown')downloadBackup();
+  else if(a==='bkup')$('#bkfile').click();
+  else cloudAct(a,t,mod);
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t.closest('#app'))return;
+  if(t.dataset.inc){const v=t.dataset.f==='amt'?num(t.value):t.value.trim()||'הכנסה';patchMonth(VIEW.ym,{['inc.'+t.dataset.inc+'.'+t.dataset.f]:v})}
+  else if(t.dataset.mf){const raw=t.value.trim();patchMonth(VIEW.ym,{[t.dataset.mf]:raw===''?(t.dataset.mf==='other'?0:null):num(raw)})}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#app input'))e.target.blur()});
+
+/* ---------- cloud (Firebase) ---------- */
+const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
+let fb=null;
+const CLOUD={on:false,path:'',hid:'',role:'off',owner:'',emails:[],unsub:[],err:''};
+const RULES=`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function verified() { return signed() && request.auth.token.email_verified == true; }
+    function hh(hid) { return get(/databases/$(database)/documents/households/$(hid)).data; }
+    function member(hid) {
+      return signed() && (hh(hid).owner == request.auth.uid
+        || (verified() && request.auth.token.email in hh(hid).emails));
+    }
+    match /households/{hid} {
+      allow read: if signed() && (hid == request.auth.uid
+        || (verified() && request.auth.token.email in resource.data.emails));
+      allow create: if signed() && hid == request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.emails is list && request.resource.data.emails.size() <= 4;
+      allow update: if signed() && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.emails is list && request.resource.data.emails.size() <= 4;
+      allow delete: if false;
+    }
+    match /households/{hid}/{col}/{id} {
+      allow read, write: if col in ['fixed', 'months'] && member(hid);
+    }
+  }
+}`;
+const loadScript=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
+function syncLabel(){return {off:'סנכרון',noconf:'סנכרון',on:'מסונכרן',wait:'מתחבר…',err:'בעיית סנכרון',owner:'סנכרון: עוד צעד',unv:'צריך לאמת מייל',noacc:'אין גישה עדיין'}[CLOUD.role]||'סנכרון'}
+function syncClass(){return {on:'on',err:'err',wait:'wait',owner:'wait',unv:'wait',noacc:'wait'}[CLOUD.role]||''}
+function setSync(r){CLOUD.role=r;const b=document.querySelector('.cloud');if(b){b.className='cloud '+syncClass();b.innerHTML='<span class="dot"></span>'+esc(syncLabel())}}
+function getCfg(){try{return JSON.parse(localStorage.getItem(CFGK))}catch(e){return null}}
+function readInvite(){
+  try{const j=new URLSearchParams(location.search).get('j');if(!j)return;
+    const d=JSON.parse(decodeURIComponent(escape(atob(j))));
+    if(d&&d.c&&d.c.apiKey&&d.c.projectId&&d.h){
+      if(!localStorage.getItem(CFGK))localStorage.setItem(CFGK,JSON.stringify(d.c));
+      if(!localStorage.getItem(HIDK))localStorage.setItem(HIDK,d.h);
+      window._openCloud=true;
+    }
+  }catch(e){}
+}
+function stopCloud(){CLOUD.unsub.forEach(f=>{try{f()}catch(e){}});CLOUD.unsub=[];CLOUD.on=false;CLOUD.path='';CLOUD.hid=''}
+async function initCloud(){
+  const cfg=getCfg();if(!cfg){setSync('noconf');return}
+  setSync('wait');
+  try{
+    for(const f of ['app','auth','firestore'])await loadScript(FBV+'firebase-'+f+'-compat.js');
+    firebase.initializeApp(cfg);fb={auth:firebase.auth(),fs:firebase.firestore()};
+    try{fb.auth.languageCode='he'}catch(e){}
+    const emu=localStorage.getItem('bud_emu');
+    if(emu){fb.fs.settings({experimentalForceLongPolling:true});fb.auth.useEmulator('http://'+emu+':9099');fb.fs.useEmulator(emu,8080)}
+    else{try{await fb.fs.enablePersistence({synchronizeTabs:true})}catch(e){}}
+    fb.auth.onAuthStateChanged(u=>{
+      stopCloud();
+      if(!u){try{S=JSON.parse(localStorage.getItem(LK))||{fixed:{},months:{}}}catch(e){S={fixed:{},months:{}}}
+        if(!S.fixed||!S.months)S={fixed:{},months:{}};setSync('off');render(true);
+        if(window._openCloud){window._openCloud=false;cloudModal()}return}
+      decide(u).catch(e=>{cloudErr(e)});
+    });
+  }catch(e){CLOUD.err=String(e&&e.message||e);setSync('err')}
+}
+async function decide(u){
+  const hid=localStorage.getItem(HIDK)||u.uid;
+  setSync('wait');
+  let snap;
+  try{snap=await fb.fs.doc('households/'+hid).get()}
+  catch(e){
+    if(e.code==='unavailable'&&localStorage.getItem(CK)){return startCloud(hid)}
+    if(hid===u.uid){setSync('owner');render(true);openIfAsked();return}
+    setSync(u.emailVerified?'noacc':'unv');render(true);openIfAsked();return;
+  }
+  if(!snap.exists){
+    if(hid===u.uid){setSync('owner');render(true);openIfAsked();return}
+    setSync('noacc');render(true);openIfAsked();return;
+  }
+  return startCloud(hid);
+}
+function openIfAsked(){if(window._openCloud){window._openCloud=false;closeAll();cloudModal()}}
+function startCloud(hid){
+  stopCloud();
+  CLOUD.on=true;CLOUD.hid=hid;CLOUD.path='households/'+hid;
+  try{const c=JSON.parse(localStorage.getItem(CK));if(c&&c._hid===hid&&c.fixed&&c.months)S={fixed:c.fixed,months:c.months};else S={fixed:{},months:{}}}catch(e){S={fixed:{},months:{}}}
+  const save=()=>{try{localStorage.setItem(CK,JSON.stringify({...S,_hid:hid}))}catch(e){}};
+  const onErr=e=>{CLOUD.err=e&&(e.code||e.message)||'';setSync(e&&e.code==='permission-denied'?(fb.auth.currentUser&&fb.auth.currentUser.emailVerified?'noacc':'unv'):'err');render(true)};
+  CLOUD.unsub.push(fb.fs.doc(CLOUD.path).onSnapshot(d=>{const v=d.data()||{};CLOUD.owner=v.owner||'';CLOUD.emails=v.emails||[];if(CLOUD.role!=='err')setSync('on')},onErr));
+  CLOUD.unsub.push(fb.fs.collection(CLOUD.path+'/fixed').onSnapshot(qs=>{const o={};qs.forEach(d=>o[d.id]=d.data());S.fixed=o;save();setSync('on');render()},onErr));
+  CLOUD.unsub.push(fb.fs.collection(CLOUD.path+'/months').onSnapshot(qs=>{const o={};qs.forEach(d=>o[d.id]=d.data());S.months=o;save();setSync('on');render()},onErr));
+  render(true);openIfAsked();
+}
+async function createHousehold(){
+  const u=fb&&fb.auth.currentUser;if(!u)return;
+  const local=S;
+  try{
+    await fb.fs.doc('households/'+u.uid).set({owner:u.uid,emails:[(u.email||'').toLowerCase()],created:firebase.firestore.FieldValue.serverTimestamp()});
+  }catch(e){alert('עוד לא הצלחתי ליצור: נראה שהכללים לא פורסמו ב-Firebase. לוחצים "1. הצגת הכללים", מדביקים ב-Firebase ולוחצים Publish, ואז מנסים שוב.\n('+(e.code||e.message)+')');return}
+  try{
+    const ops=[];Object.entries(local.fixed||{}).forEach(([id,v])=>ops.push(['fixed',id,v]));Object.entries(local.months||{}).forEach(([id,v])=>ops.push(['months',id,v]));
+    for(let i=0;i<ops.length;i+=400){const bt=fb.fs.batch();ops.slice(i,i+400).forEach(([c,id,v])=>bt.set(fb.fs.doc('households/'+u.uid+'/'+c+'/'+id),v));await bt.commit()}
+  }catch(e){alert('הבית נוצר, אבל העתקת הנתונים מהמכשיר נכשלה: '+(e.code||e.message))}
+  localStorage.setItem(HIDK,u.uid);
+  closeAll();startCloud(u.uid);alert('הסנכרון פעיל ✔ עכשיו אפשר להזמין את בן או בת הזוג.');
+}
+function inviteLink(){const d={c:getCfg(),h:CLOUD.hid};return location.origin+location.pathname+'?j='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(d)))))}
+async function invite(){
+  const em=($('#iem').value||'').trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){alert('האימייל לא תקין');return}
+  try{await fb.fs.doc(CLOUD.path).update({emails:firebase.firestore.FieldValue.arrayUnion(em)})}catch(e){alert('לא הצלחתי להוסיף: '+(e.code||e.message));return}
+  const txt='זאת האפליקציה שלנו לתקציב החודשי:\n'+inviteLink()+'\n\nאיך מתחילים:\n1. פותחים את הקישור בספארי ולוחצים שיתוף ← "הוסף למסך הבית".\n2. פותחים את האפליקציה מהאייקון החדש.\n3. בחלון שנפתח לוחצים "יצירת חשבון" עם האימייל '+em+' וסיסמה חדשה.\n4. לוחצים על הקישור במייל האימות שמגיע (כדאי לבדוק גם בספאם), חוזרים לאפליקציה ולוחצים "אימתתי".';
+  closeAll();
+  const m=modal(`<h2>ההזמנה מוכנה</h2><p class="mute">${esc(em)} נוסף/ה. עכשיו שולחים לו/לה את ההודעה הזאת (למשל בוואטסאפ):</p><textarea readonly style="min-height:200px">${esc(txt)}</textarea>
+    <div class="row2"><button data-act="copyinv">העתקה</button><button class="pri" data-act="shareinv">שליחה</button></div><div style="text-align:center;margin-top:8px"><button class="ghost" data-act="cancel">סגירה</button></div>`);
+  m._txt=txt;
+}
+function cloudModal(){
+  const u=fb&&fb.auth.currentUser;let h='<h2>סנכרון בין הטלפונים</h2>';
+  if(!getCfg())
+    h+=`<p class="mute">כדי ששניכם תראו את אותם נתונים, מחברים פעם אחת פרויקט Firebase. מדביקים כאן את firebaseConfig מההגדרות של הפרויקט.</p><textarea id="cfg" dir="ltr" placeholder='apiKey: "...", authDomain: "...", projectId: "..."'></textarea>
+      <div class="row2"><button data-act="cancel">ביטול</button><button class="pri" data-act="cfgsave">שמירה</button></div><div class="hint">קיבלתם קישור הזמנה? פותחים אותו, ואז אין צורך להדביק כלום.</div>`;
+  else if(!fb)
+    h+=`<p>אין חיבור לשירות הענן. בודקים חיבור לאינטרנט, או שההגדרות שהודבקו שגויות.</p>${CLOUD.err?`<div class="hint" dir="ltr">${esc(CLOUD.err)}</div>`:''}<div class="row2"><button data-act="cancel">סגירה</button><button class="dng" data-act="cfgrm">איפוס הגדרות</button></div>`;
+  else if(!u)
+    h+=`<label>אימייל</label><input id="cem" type="email" dir="ltr" autocomplete="username"><label>סיסמה (לפחות 6 תווים)</label><input id="cpw" type="password" dir="ltr" autocomplete="current-password">
+      <div class="row2"><button data-act="signup">יצירת חשבון</button><button class="pri" data-act="signin">התחברות</button></div>
+      <div style="text-align:center;margin-top:6px"><button class="ghost" data-act="forgot">שכחתי סיסמה</button></div>
+      <div class="hint">יוצרים חשבון פעם אחת. בפעם הבאה, או במכשיר אחר, מתחברים עם אותם פרטים.</div>`;
+  else{
+    h+=`<p>מחובר/ת כ-<b dir="ltr">${esc(u.email)}</b><br><span class="mute">${esc(syncLabel())}</span></p>`;
+    if(CLOUD.role==='owner')
+      h+=`<div class="tbox"><b>עוד צעד אחד ומתחילים</b><div class="hint" style="font-size:14px">הנתונים שכבר הכנסתם בטלפון הזה יעברו לענן.</div>
+        <button class="wide" data-act="rules">1. הצגת הכללים ל-Firebase</button><button class="pri wide" data-act="create">2. הפעלת הסנכרון</button></div>`;
+    else if(CLOUD.role==='unv')
+      h+=`<div class="tbox">שלחנו מייל אימות ל-<b dir="ltr">${esc(u.email)}</b>. לוחצים על הקישור במייל (כדאי לבדוק גם בספאם), ואז חוזרים לכאן.
+        <button class="pri wide" data-act="verified">אימתתי</button><button class="ghost wide" data-act="resend">שליחה חוזרת של המייל</button></div>`;
+    else if(CLOUD.role==='noacc')
+      h+=`<div class="tbox">לחשבון הזה עוד אין גישה. מי שפתח את הסנכרון צריך להזמין את <b dir="ltr">${esc(u.email)}</b> (בחלון הזה אצלו: "הזמנה").<button class="wide" data-act="verified">בדיקה חוזרת</button></div>`;
+    else if(CLOUD.on){
+      const isOwner=CLOUD.owner===u.uid;
+      h+=`<div class="tbox"><b>מי רואה את התקציב</b><div style="margin-top:6px">${CLOUD.emails.map(e=>`<div class="ln"><span class="m">${esc(e)}</span>${isOwner&&e!==(u.email||'').toLowerCase()?`<button class="del" data-act="unshare" data-em="${esc(e)}">הסרה</button>`:''}</div>`).join('')}</div>
+        ${isOwner?`<label>להזמין עוד מישהו (אימייל)</label><input id="iem" type="email" dir="ltr" placeholder="name@example.com"><button class="pri wide" data-act="invite">הזמנה ושליחת קישור</button>
+        <button class="ghost wide" data-act="rules">הצגה חוזרת של הכללים ל-Firebase</button>`:''}</div>`;
+      if(CLOUD.err)h+=`<div class="hint" dir="ltr">${esc(CLOUD.err)}</div>`;
+    }
+    h+=`<div class="row2"><button data-act="signout">התנתקות</button><button class="pri" data-act="cancel">סגירה</button></div><div style="text-align:center;margin-top:8px"><button class="del" data-act="cfgrm">איפוס הגדרות הסנכרון</button></div>`;
+  }
+  modal(h);
+}
+function rulesModal(){
+  modal(`<h2>כללים ל-Firebase</h2><div class="tbox"><ol><li>לוחצים <b>העתקה</b>.</li><li>ב-Firebase נכנסים ל-<b>Firestore Database</b> ← לשונית <b>Rules</b>.</li><li>מוחקים את כל מה שכתוב שם, מדביקים ולוחצים <b>Publish</b>.</li></ol></div>
+    <textarea class="rules" readonly>${esc(RULES)}</textarea><div class="row2"><button data-act="cancel">סגירה</button><button class="pri" data-act="copyrules">העתקה</button></div>
+    <div class="hint">הכללים מאפשרים לקרוא ולכתוב רק לך ולמי שהזמנת לפי אימייל מאומת.</div>`);
+}
+async function cloudAct(a,t,mod){
+  const u=fb&&fb.auth.currentUser;
+  if(a==='cloud')return cloudModal();
+  if(a==='cfgsave'){const o={};$('#cfg').value.replace(/(\w+)\s*:\s*["']([^"']*)["']/g,(m,k,v)=>{o[k]=v});
+    if(!o.apiKey||!o.projectId){alert('ההגדרות לא תקינות. צריך להעתיק את כל הבלוק של firebaseConfig');return}
+    localStorage.setItem(CFGK,JSON.stringify(o));location.reload();return}
+  if(a==='cfgrm'){ask('לאפס את הגדרות הסנכרון במכשיר הזה? הנתונים בענן לא יימחקו.','איפוס',async()=>{try{if(fb)await fb.auth.signOut()}catch(e){}[CFGK,HIDK,CK].forEach(k=>localStorage.removeItem(k));location.href=location.pathname},true);return}
+  if(a==='signup'||a==='signin'){
+    const e=$('#cem').value.trim(),p=$('#cpw').value;
+    if(!e||p.length<6){alert('צריך אימייל וסיסמה (לפחות 6 תווים)');return}
+    try{
+      if(a==='signup'){const c=await fb.auth.createUserWithEmailAndPassword(e,p);if(localStorage.getItem(HIDK)&&localStorage.getItem(HIDK)!==c.user.uid){try{await c.user.sendEmailVerification()}catch(_){}}}
+      else await fb.auth.signInWithEmailAndPassword(e,p);
+      window._openCloud=true;closeAll();
+    }catch(err){alert({'auth/email-already-in-use':'כבר יש חשבון עם האימייל הזה. לוחצים "התחברות".','auth/invalid-credential':'האימייל או הסיסמה לא נכונים','auth/wrong-password':'הסיסמה לא נכונה','auth/user-not-found':'אין חשבון עם האימייל הזה. לוחצים "יצירת חשבון".','auth/invalid-email':'האימייל לא תקין','auth/operation-not-allowed':'ב-Firebase צריך להפעיל התחברות עם Email/Password (Authentication ← Sign-in method).'}[err.code]||('שגיאה: '+(err.code||err.message)))}
+    return}
+  if(a==='forgot'){const e=$('#cem').value.trim();if(!e){alert('כותבים קודם את האימייל');return}try{await fb.auth.sendPasswordResetEmail(e);alert('נשלח מייל לאיפוס הסיסמה')}catch(err){alert('לא הצלחתי לשלוח: '+(err.code||err.message))}return}
+  if(a==='signout'){closeAll();try{localStorage.removeItem(CK);await fb.auth.signOut()}catch(e){}return}
+  if(a==='rules'){closeAll();rulesModal();return}
+  if(a==='copyrules'){try{await navigator.clipboard.writeText(RULES);t.textContent='הועתק ✔'}catch(e){const ta=mod.querySelector('textarea');ta.select();document.execCommand('copy');t.textContent='הועתק ✔'}return}
+  if(a==='create'){ask('להפעיל סנכרון? הנתונים מהטלפון הזה יועתקו לענן, ורק את מי שתזמין לפי אימייל יוכל לראות אותם.','הפעלה',createHousehold);return}
+  if(a==='verified'){if(!u)return;try{await u.reload();await u.getIdToken(true)}catch(e){}
+    const u2=fb.auth.currentUser;if(CLOUD.role==='unv'&&!u2.emailVerified){alert('המייל עוד לא אומת. לוחצים על הקישור במייל, ואז שוב "אימתתי".');return}
+    closeAll();window._openCloud=true;await decide(u2);return}
+  if(a==='resend'){if(!u)return;try{await u.sendEmailVerification();t.textContent='נשלח ✔'}catch(e){alert('לא הצלחתי לשלוח: '+(e.code||e.message))}return}
+  if(a==='invite')return invite();
+  if(a==='shareinv'){if(navigator.share)navigator.share({text:mod._txt}).catch(()=>{});else cloudAct('copyinv',t,mod);return}
+  if(a==='copyinv'){try{await navigator.clipboard.writeText(mod._txt);t.textContent='הועתק ✔'}catch(e){const ta=mod.querySelector('textarea');ta.select();document.execCommand('copy');t.textContent='הועתק ✔'}return}
+  if(a==='unshare'){const em=t.dataset.em;ask(`להסיר את הגישה של ${esc(em)}?`,'הסרה',async()=>{try{await fb.fs.doc(CLOUD.path).update({emails:firebase.firestore.FieldValue.arrayRemove(em)})}catch(e){alert('לא הצלחתי: '+(e.code||e.message))}},true);return}
+}
+
+/* ---------- start ---------- */
+try{
+  const mf={name:'התקציב שלנו',short_name:'תקציב',lang:'he',dir:'rtl',display:'standalone',
+    start_url:location.pathname+(/[?&]j=/.test(location.search)?location.search:''),scope:location.pathname.replace(/[^/]*$/,''),
+    background_color:'#f4f8f6',theme_color:'#1f7a5a',
+    icons:[{src:new URL('icon-512.png',location.href).href,sizes:'512x512',type:'image/png'},{src:new URL('icon-180.png',location.href).href,sizes:'180x180',type:'image/png'}]};
+  const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));document.head.appendChild(l);
+}catch(e){}
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+readInvite();
+render(true);
+initCloud();
+</script>
+</body>
+</html>

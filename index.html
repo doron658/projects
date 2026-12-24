@@ -287,7 +287,7 @@ function taskRow({t,p}){
   return `<div class="swrap ${t.done?'back':''}" data-id="${t.id}"><div class="swbg"><span>${t.done?'↩ החזר':'✔ בוצע'}</span></div>
   <div class="card trow ${t.urgent&&!t.done?'urg':''} ${t.stuck&&!t.done&&!t.urgent?'stuck':''} ${t.done?'done':''}">
     <input type="checkbox" data-act="ttoggle" data-id="${t.id}" ${t.done?'checked':''}>
-    <div class="tb" data-act="tedit" data-id="${t.id}"><div class="tt">${esc(t.t)}</div>${t.note?`<div class="tn">${esc(t.note)}</div>`:''}${t.done&&t.doneNote?`<div class="dn">✔ ${esc(t.doneNote)}</div>`:''}
+    <div class="tb" data-act="tedit" data-id="${t.id}"><div class="tt">${esc(t.t)}</div>${t.note?`<div class="tn">${esc(t.note)}</div>`:''}${t.done&&doneLine(t)?`<div class="dn">✔ ${esc(doneLine(t))}</div>`:''}
       <div class="tm">${t.urgent&&!t.done?'<span class="pill late">דחוף</span>':''}${dueLabel(t)}${stuckPill(t)}${peoplePills(t)}${p?`<span class="pill pr" data-act="open" data-id="${p.id}">${esc(pname(p))}</span>`:''}</div></div>
   </div></div>`;
 }
@@ -474,7 +474,7 @@ function projectView(p){
     <div class="card">
       ${p.tasks.length?p.tasks.map(t=>`<div class="task ${t.done?'done':''}">
         <input type="checkbox" data-act="toggle" data-id="${t.id}" ${t.done?'checked':''}>
-        <span data-act="tedit" data-id="${t.id}" style="cursor:pointer">${esc(t.t)}${t.note?`<span class="tn">${esc(t.note)}</span>`:''}${t.done&&t.doneNote?`<span class="dn">✔ ${esc(t.doneNote)}</span>`:''}<span class="tm">${t.urgent?'<span class="pill late">דחוף</span> ':''}${t.due?`<span class="pill ${!t.done&&t.due<today()?'late':'fine'}">${fmt(t.due)}</span> `:''}${stuckPill(t)} ${wname(t.lead)?`<span class="vk">מוביל: ${esc(wname(t.lead))}</span> `:''}${wsNames(t.ws)?`<span class="vk">· ${esc(wsNames(t.ws))}</span>`:''}</span></span>
+        <span data-act="tedit" data-id="${t.id}" style="cursor:pointer">${esc(t.t)}${t.note?`<span class="tn">${esc(t.note)}</span>`:''}${t.done&&doneLine(t)?`<span class="dn">✔ ${esc(doneLine(t))}</span>`:''}<span class="tm">${t.urgent?'<span class="pill late">דחוף</span> ':''}${t.due?`<span class="pill ${!t.done&&t.due<today()?'late':'fine'}">${fmt(t.due)}</span> `:''}${stuckPill(t)} ${wname(t.lead)?`<span class="vk">מוביל: ${esc(wname(t.lead))}</span> `:''}${wsNames(t.ws)?`<span class="vk">· ${esc(wsNames(t.ws))}</span>`:''}</span></span>
         ${canDel()?`<button class="del" data-act="deltask" data-id="${t.id}">✕</button>`:''}</div>`).join(''):'<div class="empty">אין משימות</div>'}
       <div style="margin-top:10px"><input id="newtask" placeholder="משימה חדשה">
         <div class="row3"><input type="date" id="tdue"><select id="tw">${isMgrUI()?'<option value="">ללא מוביל</option>':''}${taskLeadOpts().map(w=>`<option value="${w.id}" ${w.id===(isMgrUI()?(p.lead||ME.wid):ME.wid)?'selected':''}>${esc(w.name)}</option>`).join('')}</select><label class="urgl"><input type="checkbox" id="turg">דחוף</label></div>
@@ -535,7 +535,7 @@ function taskModal(id){
     ${id?`<label>מה תוקע</label><input id="m_s" value="${esc(t.stuck||'')}" placeholder="לדוגמה: ממתין לחלק, ממתין לאישור">`:''}
     <label class="urgl" style="margin-top:14px"><input type="checkbox" id="m_u" ${t.urgent?'checked':''}>דחוף</label>
     <label>הערה / תת-משימה</label><textarea id="m_n" placeholder="לדוגמה: להביא א' ב' ג'">${esc(t.note||'')}</textarea>
-    ${id&&t.done?`<label>פירוט הביצוע</label><textarea id="m_dn">${esc(t.doneNote||'')}</textarea>`:''}
+    ${id&&t.done&&(t.doneBy||t.doneAt)?`<div class="dn" style="margin-top:12px">✔ ${esc([t.doneBy?'בוצע ע"י '+t.doneBy:'',t.doneAt?fmtDT(t.doneAt):''].filter(Boolean).join(' · '))}</div>`:''}${id&&t.done?`<label>פירוט הביצוע</label><textarea id="m_dn">${esc(t.doneNote||'')}</textarea>`:''}
     <label>שייך לפרויקט (לא חובה)</label><select id="m_p"><option value="">ללא פרויקט</option>${db.filter(p=>p.status!=='done'||p.id===pid).map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(pname(p))}</option>`).join('')}</select>
     ${id&&!t.done?'<button class="ok" data-act="tdone" style="margin-top:16px">✔ סמן כבוצע</button>':''}
     <div class="row2" style="margin-top:16px">${id&&canDel()?'<button class="del" data-act="tdel">מחק</button>':'<button data-act="cancel">ביטול</button>'}<button class="pri" data-act="tsave">שמור</button></div>
@@ -551,7 +551,9 @@ function doneModal(id){
     <div class="row2" style="margin-top:16px"><button data-act="dcancel">ביטול</button><button class="ok" style="padding:10px 14px" data-act="dsave">✔ סמן בוצע</button></div></div>`;
   document.body.appendChild(m);
 }
-function setDone(f,on,note){f.t.done=on;if(on){f.t.doneAt=Date.now();f.t.doneNote=note||''}else{delete f.t.doneAt}if(f.p)f.p.tasks.sort((x,y)=>x.done-y.done)}
+const doneLine=t=>{const a=[t.doneBy?'בוצע ע"י '+t.doneBy:'',t.doneAt?fmtDT(t.doneAt):''].filter(Boolean).join(' · ');return (a?a+(t.doneNote?' · ':''):'')+(t.doneNote||'')};
+const myName=()=>ME.name||(workers.find(w=>w.kind==='mgr')||{}).name||ME.email||'';
+function setDone(f,on,note){f.t.done=on;if(on){f.t.doneAt=Date.now();f.t.doneNote=note||'';f.t.doneBy=myName()}else{delete f.t.doneAt;delete f.t.doneBy}if(f.p)f.p.tasks.sort((x,y)=>x.done-y.done)}
 function newModal(){
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="sheet"><h2>פרויקט חדש</h2>

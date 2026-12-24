@@ -126,6 +126,11 @@ ul.notes li div{display:flex;justify-content:space-between;gap:6px;align-items:f
 .ids2 b{color:var(--ink);font-weight:700;direction:ltr;unicode-bidi:plaintext}
 .hside{display:flex;gap:6px}
 .hside .hb{font-size:14px;padding:7px 11px}
+.hb b.bdg{background:var(--bad);color:#fff;border-radius:10px;padding:0 6px;font-size:12px;margin-inline-start:3px}
+.nt-i{display:block;width:100%;text-align:right;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px;color:var(--ink)}
+.nt-i.new{border-inline-start:5px solid var(--acc);background:#f1f8fb}
+.nt-i .nh{font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2000;background:var(--deep);color:#fff;border-radius:14px;padding:11px 14px;box-shadow:0 8px 20px rgba(0,0,0,.25);font-size:15px;max-width:620px;margin:0 auto}
 .noex{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:13px;color:var(--ink)}
 .noex input{width:18px;height:18px;accent-color:var(--acc)}
 .tn{display:block;font-size:14.5px;color:#34505c;font-weight:500;margin:4px 0 2px;padding-inline-start:8px;border-inline-start:3px solid #b9cdd5;white-space:pre-line;line-height:1.4}
@@ -391,7 +396,7 @@ function homeView(){
     work:`<span class="stat"><b>${workers.length}</b>עובדים</span>`,
     arch:`<span class="stat"><b>${R.length}</b>פרויקטים שנמסרו</span>`}[tab];
   const prev=window._prev||'active',main=tab==='active'||tab==='tasks'||tab==='team'||tab==='cal';
-  const side=!main?`<button class="hb" data-act="tab" data-t="${prev}">‹ חזרה</button>`:`<div class="hside">${tab==='active'?`<button class="hb" data-act="side" data-t="arch">ארכיון${R.length?' ('+R.length+')':''}</button>`:''}<button class="hb" data-act="side" data-t="work">עובדים</button></div>`;
+  const side=!main?`<button class="hb" data-act="tab" data-t="${prev}">‹ חזרה</button>`:`<div class="hside">${tab==='active'?`<button class="hb" data-act="side" data-t="arch">ארכיון${R.length?' ('+R.length+')':''}</button>`:''}<button class="hb" data-act="side" data-t="work">עובדים</button>${TEAM.on?`<button class="hb" data-act="bell" aria-label="התראות">🔔${unseenN()?`<b class="bdg">${unseenN()}</b>`:''}</button>`:''}</div>`;
   const head=`<div class="hero"><div class="hbar" style="margin:0 0 10px"><h1 style="margin:0">${title}</h1>${side}</div><div class="stats">${stats}</div><div class="hm" id="syncst">${syncLabel()}</div></div>`+
   (!main?'':`<div class="tabs">${(isMgrUI()?[['active','פרויקטים'],['tasks','משימות'],['team','לפי מוביל'],['cal','יומן']]:[['active','פרויקטים'],['team','לפי מוביל'],['cal','יומן']]).map(([k,l])=>`<button data-act="tab" data-t="${k}" class="${tab===k?'on':''}">${l}${(k==='tasks'||(k==='team'&&!isMgrUI()))&&hot?`<b class="bdg">${hot}</b>`:''}</button>`).join('')}</div>`);
   const foot=`<div class="sec" style="text-align:center">
@@ -567,7 +572,7 @@ function createProject(){
   const ne=$('#n_noent').checked;
   const p={id:uid(),noEntry:ne,name:g('n_name'),serial:g('n_serial'),tail:g('n_tail'),entry:ne?'':g('n_entry'),exit:'',purpose:g('n_purpose'),purposeNote:'',status:'active',pstat:DEFSTAT,workers:[],log:[],doneDate:'',vouchers:[],notes:[],tasks:[],files:[]};
   if(!p.name||!p.serial||!p.tail||(!p.entry&&!ne)){alert('יש למלא שם, מספר סידורי, מספר זנב ותאריך כניסה, או לסמן "תאריך כניסה לא ידוע"');return}
-  db.unshift(p);save();closeAll();window._tab='active';location.hash=p.id;
+  db.unshift(p);save();note('add','project',p);closeAll();window._tab='active';location.hash=p.id;
 }
 
 /* ---------- log / share ---------- */
@@ -595,7 +600,7 @@ const FIREBASE_CONFIG=null;
 let fb=null;
 const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
 const TB='teams/main',TCOLS=['projects','tasks','mtasks','workers','events'],BKEY='proj_team_base_';
-const TEAM={oldRules:false,on:false,unsub:[],base:null,saved:null,pending:{},meta:{},access:{},orph:[],cfg:null,err:''};
+const TEAM={notes:[],noNotes:false,noteSeen:null,oldRules:false,on:false,unsub:[],base:null,saved:null,pending:{},meta:{},access:{},orph:[],cfg:null,err:''};
 const loadScript=u=>new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=rej;document.head.appendChild(e)});
 function setSync(v){window._sync=v;const e=$('#syncst');if(e)e.textContent=syncLabel()}
 function schedulePush(){if(!cloudDoc&&!TEAM.on)return;clearTimeout(pushT);setSync('busy');pushT=setTimeout(()=>TEAM.on?pushTeam():push(),TEAM.on?700:1000)}
@@ -692,17 +697,93 @@ async function pushTeam(){
     for(const [k,col,id,v,prev] of ops){if(prev===undefined){delete B[col][id];delete M[col][id]}else{B[col][id]=prev;M[col][id]=prev}}
     saveBase();fromDocs(M);persistLocal();softRender();}
 }
-function stopTeam(){TEAM.unsub.forEach(f=>{try{f()}catch(e){}});TEAM.unsub=[];TEAM.on=false;TEAM.base=null;TEAM.pending={};TEAM.access={}}
+/* notifications: a short record per add / done / assign, read by the manager (all) and by the lead it is about */
+const NK={add:{task:'משימה חדשה',project:'פרויקט חדש'},done:{task:'משימה בוצעה',project:'פרויקט נמסר'},assign:{task:'משימה שויכה',project:'פרויקט שויך'}};
+function note(k,type,obj,p){
+  if(!TEAM.on||!fb||!TEAM.base||TEAM.noNotes||!obj)return;
+  const d={k,type,title:String(obj.t||obj.name||'').slice(0,120),pname:p?pname(p).slice(0,80):(type==='project'?String(obj.tail||'').slice(0,30):''),
+    lead:obj.lead||'',by:String(ME.name||ME.email||'').slice(0,60),byWid:ME.wid||'',ref:obj.id||'',pid:p?p.id:(type==='project'?obj.id:''),sent:false,at:firebase.firestore.FieldValue.serverTimestamp()};
+  fb.fs.collection(TB+'/notes').add(d).catch(e=>{if(e.code==='permission-denied'){TEAM.noNotes=true}});
+}
+const noteText=n=>`${(NK[n.k]||{})[n.type]||'עדכון'}: ${n.title}${n.pname?' · '+n.pname:''}`;
+const noteMs=n=>n.at&&n.at.toMillis?n.at.toMillis():0;
+const seenKey=()=>'notes_seen_'+((fb&&fb.auth.currentUser&&fb.auth.currentUser.uid)||'');
+const myNotes=()=>TEAM.notes.filter(n=>!(ME.wid&&n.byWid===ME.wid));
+const unseenN=()=>{const t=+localStorage.getItem(seenKey())||0;return myNotes().filter(n=>noteMs(n)>t).length};
+function toast(txt){const o=$('.toast');if(o)o.remove();const e=document.createElement('div');e.className='toast';e.textContent=txt;document.body.appendChild(e);setTimeout(()=>e.remove(),4500)}
+function listenNotes(){
+  if(TEAM.noNotes)return;
+  const c=fb.fs.collection(TB+'/notes'),q=ME.role==='mgr'?c:c.where('lead','==',ME.wid||'-');
+  let first=true;
+  TEAM.unsub.push(q.onSnapshot(s=>{
+    const all=s.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));
+    TEAM.notes=all.sort((a,b)=>noteMs(b)-noteMs(a)).slice(0,100);
+    if(!first)s.docChanges().forEach(ch=>{if(ch.type!=='added')return;const n={id:ch.doc.id,...ch.doc.data({serverTimestamps:'estimate'})};if(!(ME.wid&&n.byWid===ME.wid))toast('🔔 '+noteText(n)+(n.by?' · '+n.by:''))});
+    if(first&&ME.role==='mgr'){const old=Date.now()-30*864e5,del=all.filter(n=>n.sent&&noteMs(n)&&noteMs(n)<old).slice(0,400);if(del.length){const bt=fb.fs.batch();del.forEach(n=>bt.delete(c.doc(n.id)));bt.commit().catch(()=>{})}}
+    first=false;softRender();
+  },e=>{if(e.code==='permission-denied'){TEAM.noNotes=true;softRender()}}));
+}
+function bellModal(){
+  const t=+localStorage.getItem(seenKey())||0,L=myNotes();
+  localStorage.setItem(seenKey(),Date.now());
+  const m=document.createElement('div');m.className='modal';
+  const fmtAgo=ms=>{const d=Math.round((Date.now()-ms)/6e4);return d<1?'עכשיו':d<60?'לפני '+d+' דק\'':d<1440?'לפני '+Math.round(d/60)+' שע\'':fmtDT(ms)};
+  m.innerHTML=`<div class="sheet"><h2>התראות</h2>${pushBox()}
+    ${TEAM.noNotes?'<div class="hint" style="margin:10px 0">ההתראות יעבדו אחרי שהמנהל יעדכן את הכללים ב-Firebase.</div>':''}
+    <div style="margin-top:10px">${L.length?L.map(n=>`<button class="nt-i ${noteMs(n)>t?'new':''}" data-act="nopen" data-id="${esc(n.ref)}" data-p="${esc(n.pid||'')}" data-type="${n.type}"><div>${esc(noteText(n))}</div><div class="nh">${esc(n.by||'')}${noteMs(n)?' · '+fmtAgo(noteMs(n)):''}</div></button>`).join(''):'<div class="empty">אין עדיין התראות</div>'}</div>
+    <button data-act="cancel" style="width:100%;margin-top:8px">סגור</button></div>`;
+  document.body.appendChild(m);render(true);
+}
+
+/* phone notifications (web push through Firebase Cloud Messaging, sent by a scheduled GitHub action) */
+const devKey=()=>'push_dev_'+((fb&&fb.auth.currentUser&&fb.auth.currentUser.uid)||'');
+function pushBox(){
+  const ok='Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
+  const vap=TEAM.cfg&&TEAM.cfg.vapid;
+  let h='<div class="tbox"><b>התראות לטלפון</b>';
+  if(!ok)h+='<div class="hint" style="font-size:14px">כדי לקבל התראות, פותחים את האפליקציה מהאייקון במסך הבית. באייפון צריך iOS 16.4 ומעלה.</div>';
+  else if(!vap)h+=ME.role==='mgr'?`<div class="hint" style="font-size:14px">מדביקים כאן פעם אחת את המפתח מ-Firebase (Cloud Messaging ← Web Push certificates).</div><input id="vapid" dir="ltr" placeholder="B...">
+      <button class="pri" data-act="savevapid" style="width:100%;margin-top:8px">שמור מפתח</button>`:'<div class="hint" style="font-size:14px">המנהל עוד לא הפעיל התראות לטלפון.</div>';
+  else if(Notification.permission==='granted'&&localStorage.getItem(devKey()))h+='<div class="hint" style="font-size:14px">✔ התראות פעילות בטלפון הזה.</div><button class="del" data-act="pushoff" style="width:100%;margin-top:4px">כבה התראות בטלפון הזה</button>';
+  else h+=`${Notification.permission==='denied'?'<div class="hint" style="font-size:14px">ההתראות חסומות. פותחים הגדרות הטלפון ← התראות ← פרויקטים ומאשרים.</div>':''}<button class="pri" data-act="pushon" style="width:100%;margin-top:8px">הפעל התראות בטלפון הזה</button>`;
+  return h+'</div>';
+}
+async function enablePush(b){
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){alert('ההתראות לא אושרו. אפשר לאשר בהגדרות הטלפון ← התראות ← פרויקטים.');return}
+    if(b)b.textContent='מפעיל...';
+    await loadScript(FBV+'firebase-messaging-compat.js');
+    const reg=await navigator.serviceWorker.ready;
+    const token=await firebase.messaging().getToken({vapidKey:TEAM.cfg.vapid,serviceWorkerRegistration:reg});
+    const u=fb.auth.currentUser;let dk=localStorage.getItem(devKey());if(!dk)dk=u.uid+'_'+uid();
+    await fb.fs.doc(TB+'/devices/'+dk).set({token,name:ME.name||'',at:firebase.firestore.FieldValue.serverTimestamp()});
+    localStorage.setItem(devKey(),dk);closeAll();bellModal();toast('✔ התראות הופעלו בטלפון הזה');
+  }catch(e){alert('לא הצלחתי להפעיל התראות: '+(e.code||e.message));if(b)b.textContent='הפעל התראות בטלפון הזה'}
+}
+async function disablePush(){
+  const dk=localStorage.getItem(devKey());
+  try{if(dk)await fb.fs.doc(TB+'/devices/'+dk).delete()}catch(e){}
+  try{await loadScript(FBV+'firebase-messaging-compat.js');await firebase.messaging().deleteToken()}catch(e){}
+  localStorage.removeItem(devKey());closeAll();bellModal();
+}
+async function saveVapid(){
+  const v=($('#vapid').value||'').trim();
+  if(!/^[A-Za-z0-9_-]{60,120}$/.test(v)){alert('המפתח לא נראה תקין. מעתיקים את כל ה-Key pair מ-Firebase.');return}
+  try{await fb.fs.doc(TB).set({vapid:v},{merge:true});TEAM.cfg={...(TEAM.cfg||{}),vapid:v};closeAll();bellModal()}catch(e){alert('לא הצלחתי לשמור: '+(e.code||e.message))}
+}
+function stopTeam(){TEAM.unsub.forEach(f=>{try{f()}catch(e){}});TEAM.unsub=[];TEAM.on=false;TEAM.base=null;TEAM.pending={};TEAM.access={};TEAM.notes=[]}
 function startTeam(){
   stopTeam();
   if(cloudUnsub){cloudUnsub();cloudUnsub=null}cloudDoc=null;
-  TEAM.on=true;TEAM.oldRules=false;TEAM.saved=loadBase();TEAM.base=null;TEAM.pending={};TEAM.err='';
+  TEAM.on=true;TEAM.oldRules=false;TEAM.noNotes=false;TEAM.saved=loadBase();TEAM.base=null;TEAM.pending={};TEAM.err='';
   localStorage.setItem('tmode',JSON.stringify(ME));
   setSync('busy');
   myCols().forEach(col=>TEAM.unsub.push(fb.fs.collection(TB+'/'+col).onSnapshot(s=>onSnap(col,s),e=>{
     /* rules from the first team version have no calendar: keep the calendar on this device until the rules are updated */
     if((col==='events'||col==='mtasks')&&e.code==='permission-denied'){TEAM.oldRules=true;onSnap(col,{docs:[],old:true,metadata:{fromCache:false}});softRender();return}
     TEAM.err=e.code||e.message;setSync('err')})));
+  listenNotes();
   if(ME.role==='mgr')TEAM.unsub.push(fb.fs.collection(TB+'/access').onSnapshot(s=>{TEAM.access={};s.docs.forEach(d=>{TEAM.access[d.id]=d.data()});softRender()},()=>{}));
   render(true);
 }
@@ -781,6 +862,17 @@ service cloud.firestore {
     match /teams/main/access/{email} {
       allow read: if mgr() || (signed() && request.auth.token.email == email);
       allow write: if mgr();
+    }
+    function myWid() {
+      return get(/databases/$(database)/documents/teams/main/access/$(request.auth.token.email)).data.wid;
+    }
+    match /teams/main/notes/{id} {
+      allow read: if mgr() || (lead() && resource.data.lead == myWid());
+      allow create: if (mgr() || lead()) && request.resource.data.sent == false
+        && request.resource.data.keys().hasOnly(['k', 'type', 'title', 'pname', 'lead', 'by', 'byWid', 'ref', 'pid', 'sent', 'at']);
+    }
+    match /teams/main/devices/{id} {
+      allow read, write: if (mgr() || lead()) && id.matches(request.auth.uid + '_[A-Za-z0-9]+');
     }
     match /teams/main/{col}/{id} {
       allow read: if (mgr() && col in ['projects', 'tasks', 'mtasks', 'workers', 'events'])
@@ -867,8 +959,8 @@ function cloudModal(){
     <div class="row2" style="margin-top:12px"><button data-act="cloudup">צור חשבון</button><button class="pri" data-act="cloudin">התחבר</button></div><div class="hint">חשבון חדש נוצר פעם אחת. בשאר המכשירים מתחברים עם אותם פרטים.<br>איש קבע: צור חשבון עם האימייל שמסרת למנהל.</div>`;
   else{
     h+=`<p>מחובר כ-<b dir="ltr">${esc(u.email)}</b><br>${syncLabel()}${TEAM.err&&window._sync==='err'?`<br><span class="hint" dir="ltr">${esc(TEAM.err)}</span>`:''}</p>`;
-    if(ME.role==='mgr'&&TEAM.oldRules)
-      h+=`<div class="tbox" style="border-color:var(--warn)"><b>צריך לעדכן את הכללים ב-Firebase</b><div class="hint" style="font-size:14px">בלי העדכון היומן נשמר רק במכשיר הזה, והמשימות שלך עדיין גלויות לאנשי הקבע. לוחצים על הכפתור, מעתיקים, מדביקים ב-Firestore ← Rules ולוחצים Publish. אחר כך סוגרים ופותחים את האפליקציה.</div><button class="pri" data-act="rules" style="width:100%;margin-top:8px">הצג והעתק כללים מעודכנים</button></div>`;
+    if(ME.role==='mgr'&&(TEAM.oldRules||TEAM.noNotes))
+      h+=`<div class="tbox" style="border-color:var(--warn)"><b>צריך לעדכן את הכללים ב-Firebase</b><div class="hint" style="font-size:14px">בלי העדכון ההתראות לא עובדות${TEAM.oldRules?', היומן נשמר רק במכשיר הזה והמשימות שלך עדיין גלויות לאנשי הקבע':''}. לוחצים על הכפתור, מעתיקים, מדביקים ב-Firestore ← Rules ולוחצים Publish. אחר כך סוגרים ופותחים את האפליקציה.</div><button class="pri" data-act="rules" style="width:100%;margin-top:8px">הצג והעתק כללים מעודכנים</button></div>`;
     if(ME.role==='mgr')
       h+=`<div class="tbox"><b>מצב צוות פעיל, ואתה המנהל.</b><div class="hint" style="font-size:14px">אנשי הקבע מקבלים גישה במסך "עובדים": בוחרים "איש קבע", כותבים אימייל ולוחצים "תן גישה". את הקישור שולחים להם מכאן.</div>
         <button data-act="invite" style="width:100%;margin-top:8px">שלח קישור הזמנה לאנשי הקבע</button><button class="ghost" data-act="rules" style="width:100%;margin-top:4px">הצג שוב את הכללים ל-Firebase</button></div>`;
@@ -933,7 +1025,7 @@ document.addEventListener('change',async e=>{
   if(t.dataset&&t.dataset.flt){window['_'+t.dataset.flt]=t.value;render();return}
   if(t.dataset&&t.dataset.wk){const w=workers.find(x=>x.id===t.dataset.wk);if(w){w.kind=t.value;if(w.kind!=='sol')promote(w.id);save();render(true)}return}
   if(t.dataset&&t.dataset.we){render(true);return}
-  if(t.dataset&&t.dataset.f==='lead'){const p=cur();if(p){p.workers=p.workers.filter(x=>x!==p.lead);save();render(true)}return}
+  if(t.dataset&&t.dataset.f==='lead'){const p=cur();if(p){p.workers=p.workers.filter(x=>x!==p.lead);save();if(p.lead)note('assign','project',p);render(true)}return}
   if(t.dataset&&t.dataset.f==='pstat'){const p=cur();if(p){addLog(p,'סטטוס שונה ל-'+t.value);save();render(true)}return}
   if(t.id==='file'){
     const f=t.files[0];if(!f)return;
@@ -1003,8 +1095,13 @@ function act(a,b){
     case 'ttoggle':case 'toggle':{const f=findTask(id);if(!f)return;if(!f.t.done){render(true);return doneModal(id)}setDone(f,false);break}
     case 'dcancel':closeTop();return;
     case 'tdone':{const tid=b.closest('.modal').dataset.tid;act('tsave',b);if(findTask(tid)&&!document.querySelector('.modal[data-tid="'+tid+'"]'))doneModal(tid);return}
-    case 'dsave':{const m=b.closest('.modal'),f=findTask(m.dataset.tid);if(f)setDone(f,true,$('#d_n').value.trim());m.remove();break}
+    case 'dsave':{const m=b.closest('.modal'),f=findTask(m.dataset.tid);if(f){setDone(f,true,$('#d_n').value.trim());note('done','task',f.t,f.p)}m.remove();break}
     case 'mtw':b.classList.toggle('on');return;
+    case 'bell':return bellModal();
+    case 'pushon':return enablePush(b);
+    case 'pushoff':return disablePush();
+    case 'savevapid':return saveVapid();
+    case 'nopen':{closeAll();const ty=b.dataset.type,pid=b.dataset.p;if(ty==='project'){if(db.some(x=>x.id===pid))location.hash=pid;return}if(findTask(id))return taskModal(id);if(pid&&db.some(x=>x.id===pid))location.hash=pid;return}
     case 'enew':return evModal();
     case 'eedit':return evModal(id);
     case 'cpast':window._cp=!window._cp;render(true);return;
@@ -1022,8 +1119,9 @@ function act(a,b){
       if(!txt){alert('יש לכתוב תיאור למשימה');return}
       const v={t:txt,due:$('#m_d').value,lead:$('#m_l').value,ws:[...m.querySelectorAll('.wchip.on')].map(x=>x.dataset.id),urgent:$('#m_u').checked,note:$('#m_n').value.trim(),stuck:$('#m_s')?$('#m_s').value.trim():''},pid=$('#m_p').value;if($('#m_dn'))v.doneNote=$('#m_dn').value.trim();
       const target=pid?db.find(x=>x.id===pid).tasks:tasks;
-      if(tid){const f=findTask(tid);Object.assign(f.t,v);if(f.list!==target){f.list.splice(f.list.indexOf(f.t),1);target.push(f.t)}}
-      else target.push({id:uid(),done:false,...v});
+      const tp=pid?db.find(x=>x.id===pid):null;
+      if(tid){const f=findTask(tid),was=f.t.lead;Object.assign(f.t,v);if(f.list!==target){f.list.splice(f.list.indexOf(f.t),1);target.push(f.t)}if(v.lead&&v.lead!==was)note('assign','task',f.t,tp)}
+      else{const nt={id:uid(),done:false,...v};target.push(nt);note('add','task',nt,tp)}
       m.remove();break}
     case 'open':location.hash=id;return;
     case 'back':location.hash='';return;
@@ -1036,11 +1134,11 @@ function act(a,b){
     case 'pickfile':return $('#upf').click();
     case 'openf':return openFile(id);
     case 'delf':return ask('למחוק את הקובץ?','מחק',()=>{idbDel(id);p.files=p.files.filter(x=>x.id!==id);save();closeAll();render(true)});
-    case 'finish':return ask('לסיים את הפרויקט ולהעביר אותו לארכיון כנמסר?','סיים והעבר',()=>{p.status='done';p.doneDate=today();addLog(p,'הפרויקט נמסר');save();location.hash=''});
+    case 'finish':return ask('לסיים את הפרויקט ולהעביר אותו לארכיון כנמסר?','סיים והעבר',()=>{p.status='done';p.doneDate=today();addLog(p,'הפרויקט נמסר');save();note('done','project',p);location.hash=''});
     case 'reopen':p.status='active';p.doneDate='';addLog(p,'הפרויקט הוחזר לפעילים');break;
     case 'delproj':if(!canDel())return;return ask('למחוק את הפרויקט לצמיתות, כולל השוברים, ההערות והקבצים? לא ניתן לשחזר.','מחק פרויקט',()=>{p.files.forEach(f=>idbDel(f.id));db=db.filter(x=>x!==p);save();location.hash=''});
     case 'delv':return ask('למחוק את השובר?','מחק',()=>{p.vouchers=p.vouchers.filter(x=>x.id!==b.dataset.v);window._ev=null;save();render(true)});
-    case 'addtask':{const t=$('#newtask').value.trim();if(!t)return;p.tasks.push({id:uid(),t,done:false,due:$('#tdue').value,lead:$('#tw').value,ws:[],urgent:$('#turg').checked,note:'',stuck:''});break}
+    case 'addtask':{const t=$('#newtask').value.trim();if(!t)return;const nt={id:uid(),t,done:false,due:$('#tdue').value,lead:$('#tw').value,ws:[],urgent:$('#turg').checked,note:'',stuck:''};p.tasks.push(nt);note('add','task',nt,p);break}
     case 'deltask':if(!canDel())return;return ask('למחוק את המשימה?','מחק',()=>{p.tasks=p.tasks.filter(x=>x.id!==id);save();render(true)});
     case 'addnote':{const t=$('#newnote').value.trim();if(!t)return;p.notes.push({id:uid(),t});break}
     case 'delnote':p.notes=p.notes.filter(x=>x.id!==id);break;

@@ -384,7 +384,7 @@ function homeView(){
   const A=db.filter(p=>p.status!=='done'),R=db.filter(p=>p.status==='done').sort((a,b)=>(b.doneDate||'').localeCompare(a.doneDate||''));
   const late=A.filter(p=>p.exit&&p.exit<today()).length;
   const OT=allTasks().filter(x=>!x.t.done),urgN=OT.filter(x=>x.t.urgent).length,lateN=OT.filter(x=>x.t.due&&x.t.due<today()).length,hot=OT.filter(x=>x.t.urgent||(x.t.due&&x.t.due<today())).length;
-  let list=(tab==='arch'?R:A).filter(p=>(!q||[p.name,p.serial,p.tail,p.purpose].join(' ').includes(q))&&(!fs||p.pstat===fs)&&(!fp||p.purpose===fp));
+  let list=(tab==='arch'?R:A).filter(p=>(!q||[p.name,p.serial,p.tail,p.purpose,p.loc||''].join(' ').includes(q))&&(!fs||p.pstat===fs)&&(!fp||p.purpose===fp));
   if(tab!=='arch')list=[...list].sort((a,b)=>so==='exit'?((a.exit?0:1)-(b.exit?0:1))||(a.exit&&b.exit?a.exit.localeCompare(b.exit):0)||(a.entry||'').localeCompare(b.entry||''):so==='new'?(b.entry||'').localeCompare(a.entry||''):so==='entry'?(a.entry||'').localeCompare(b.entry||''):a.name.localeCompare(b.name,'he'));
   const title={active:'הפרויקטים שלי',tasks:'המשימות שלי',team:'לפי מוביל',cal:'יומן',work:'העובדים',arch:'ארכיון'}[tab];
   const stuckN=OT.filter(x=>x.t.stuck).length+A.filter(p=>p.stuck).length;
@@ -410,14 +410,14 @@ function homeView(){
   if(tab==='team')return head+teamView()+foot+`<button class="pri fab" data-act="tnew">+ משימה</button>`;
   if(tab==='cal')return head+calView()+foot+`<button class="pri fab" data-act="enew">+ תאריך מיוחד</button>`;
   return head+
-  (db.length>4?`<input id="q" placeholder="חיפוש לפי שם, סידורי או זנב" value="${esc(q)}" style="margin-bottom:10px">`:'')+
+  (db.length>4?`<input id="q" placeholder="חיפוש לפי שם, סידורי, זנב או מיקום" value="${esc(q)}" style="margin-bottom:10px">`:'')+
   (db.length>2?`<div class="flt">${sel('so',[['exit','מיון: יציאה קרובה'],['new','חדשים קודם'],['entry','ישנים קודם'],['name','לפי שם']],so)}${sel('fs',[['','כל הסטטוסים'],...STATUSES.map(x=>[x,x])],fs)}${sel('fp',[['','כל המטרות'],...PURPOSES.map(x=>[x,x])],fp)}</div>`:'')+
   (list.length?list.map(p=>{
     const open=p.tasks.filter(t=>!t.done).length,ws=p.workers.map(wname).filter(Boolean).join(', '),c=SCOL[p.pstat]||'#5d6e78';
     const fs2=d=>d?d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4):'—',dates=p.status==='done'?'נמסר '+fs2(p.doneDate):(p.entry?'כניסה '+fs2(p.entry):'כניסה לא ידועה')+(p.exit?' · יציאה '+fs2(p.exit):' · אין צפי'),extra=[p.lead&&wname(p.lead)&&'מוביל: '+esc(wname(p.lead)),ws&&'עובדים: '+esc(ws),p.stuck&&p.status!=='done'&&'תקוע: '+esc(p.stuck),open&&open+' משימות פתוחות',p.vouchers.length&&p.vouchers.length+' שוברים'].filter(Boolean).join(' · ');
     return `<button class="card proj" data-act="open" data-id="${p.id}" style="--pc:${PCOL[p.purpose]||'#0e6b86'}">
       <div class="crow" style="flex-wrap:nowrap"><span class="pn">${esc(p.name)}</span><span class="soft">${esc(p.tail)}</span></div>
-      <div class="cb"><div class="cr"><span class="ids2" style="margin:0">סידורי <b>${esc(p.serial)}</b></span><span class="meta" style="margin-top:4px">${dates}</span>${extra?`<span class="meta">${extra}</span>`:''}</div>
+      <div class="cb"><div class="cr"><span class="ids2" style="margin:0">סידורי <b>${esc(p.serial)}</b>${p.loc?` · 📍 ${esc(p.loc)}`:''}</span><span class="meta" style="margin-top:4px">${dates}</span>${extra?`<span class="meta">${extra}</span>`:''}</div>
       <div class="lg2"><span class="pill st">${esc(p.purpose)}</span>${p.status==='done'?'':`<span class="pill st">${esc(p.pstat)}</span>`}${!p.entry&&p.status!=='done'?'<span class="pill soon">חסר תאריך</span>':''}${daysShort(p)}</div></div></button>`}).join(''):`<div class="empty">${tab==='arch'?'הארכיון ריק':db.length&&!A.length?'אין פרויקטים פעילים':(q||fs||fp)?'לא נמצאו פרויקטים':'עדיין אין פרויקטים.<br>לחץ על "פרויקט חדש" כדי להתחיל.'}</div>`)+
   foot+(tab==='arch'?'':`<button class="pri fab" data-act="new">+ פרויקט חדש</button>`);
 }
@@ -442,11 +442,12 @@ function projectView(p){
   return `<div class="hero" style="background:linear-gradient(135deg,${PCOL[p.purpose]||'#0e6b86'},#14323f)">
     <div class="hbar"><button class="hb" data-act="back">‹ חזרה</button><span class="tag" style="background:rgba(255,255,255,.2)">${esc(p.purpose)}</span></div>
     <h1>${esc(p.name)||'פרויקט'}</h1>
-    <div class="ids"><span>זנב <b>${esc(p.tail)}</b></span><span>סידורי <b>${esc(p.serial)}</b></span></div>
+    <div class="ids"><span>זנב <b>${esc(p.tail)}</b></span><span>סידורי <b>${esc(p.serial)}</b></span>${p.loc?`<span>📍 ${esc(p.loc)}</span>`:''}</div>
     ${done?`<span class="badge">✔ נמסר ב-${fmt(p.doneDate)}</span>`:''}
   </div>
   <div class="card">
     <label style="margin-top:0">שם הפרויקט</label><input data-f="name" value="${esc(p.name)}">
+    <label>מיקום</label><input data-f="loc" value="${esc(p.loc||'')}" placeholder="לדוגמה: האנגר 3, רחבה צפונית">
     <div class="row2">
       <div><label>מספר סידורי</label><input data-f="serial" value="${esc(p.serial)}"></div>
       <div><label>מספר זנב</label><input data-f="tail" value="${esc(p.tail)}"></div>
@@ -562,6 +563,7 @@ function newModal(){
       <div><label>מספר סידורי</label><input id="n_serial"></div>
       <div><label>מספר זנב</label><input id="n_tail"></div>
     </div>
+    <label>מיקום (לא חובה)</label><input id="n_loc" placeholder="לדוגמה: האנגר 3">
     <label>תאריך כניסה</label><input type="date" id="n_entry" value="${today()}">
     <label class="noex"><input type="checkbox" id="n_noent" onchange="document.getElementById('n_entry').disabled=this.checked">תאריך כניסה לא ידוע</label>
     <label>מטרת הגעה</label><select id="n_purpose">${PURPOSES.map(x=>`<option>${x}</option>`).join('')}</select>
@@ -572,7 +574,7 @@ function newModal(){
 function createProject(){
   const g=id=>$('#'+id).value.trim();
   const ne=$('#n_noent').checked;
-  const p={id:uid(),noEntry:ne,name:g('n_name'),serial:g('n_serial'),tail:g('n_tail'),entry:ne?'':g('n_entry'),exit:'',purpose:g('n_purpose'),purposeNote:'',status:'active',pstat:DEFSTAT,workers:[],log:[],doneDate:'',vouchers:[],notes:[],tasks:[],files:[]};
+  const p={id:uid(),noEntry:ne,loc:g('n_loc'),name:g('n_name'),serial:g('n_serial'),tail:g('n_tail'),entry:ne?'':g('n_entry'),exit:'',purpose:g('n_purpose'),purposeNote:'',status:'active',pstat:DEFSTAT,workers:[],log:[],doneDate:'',vouchers:[],notes:[],tasks:[],files:[]};
   if(!p.name||!p.serial||!p.tail||(!p.entry&&!ne)){alert('יש למלא שם, מספר סידורי, מספר זנב ותאריך כניסה, או לסמן "תאריך כניסה לא ידוע"');return}
   db.unshift(p);save();note('add','project',p);closeAll();window._tab='active';location.hash=p.id;
 }
@@ -581,7 +583,7 @@ function createProject(){
 function fmtDT(x){const d=new Date(x),z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())}
 function addLog(){}
 function shareText(p){
-  const L=['*'+p.name+'*','זנב '+p.tail+' · סידורי '+p.serial,'מטרה: '+p.purpose+(p.purposeNote?' – '+p.purposeNote:''),'סטטוס: '+(p.status==='done'?'נמסר '+fmt(p.doneDate):p.pstat),'כניסה: '+fmt(p.entry)+(p.exit?' | יציאה משוערת: '+fmt(p.exit):'')];
+  const L=['*'+p.name+'*','זנב '+p.tail+' · סידורי '+p.serial+(p.loc?' · מיקום: '+p.loc:''),'מטרה: '+p.purpose+(p.purposeNote?' – '+p.purposeNote:''),'סטטוס: '+(p.status==='done'?'נמסר '+fmt(p.doneDate):p.pstat),'כניסה: '+fmt(p.entry)+(p.exit?' | יציאה משוערת: '+fmt(p.exit):'')];
   if(wname(p.lead))L.push('מוביל: '+wname(p.lead));if(p.stuck&&p.status!=='done')L.push('תקוע: '+p.stuck);
   const w=p.workers.map(wname).filter(Boolean);if(w.length)L.push('עובדים: '+w.join(', '));
   if(p.notes.length)L.push('','*הערות וחוסרים:*',...p.notes.map(n=>'• '+n.t));

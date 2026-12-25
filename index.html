@@ -400,7 +400,7 @@ function homeView(){
   const head=`<div class="hero"><div class="hbar" style="margin:0 0 10px"><h1 style="margin:0">${title}</h1>${side}</div><div class="stats">${stats}</div><div class="hm" id="syncst">${syncLabel()}</div></div>`+
   (!main?'':`<div class="tabs">${(isMgrUI()?[['active','פרויקטים'],['tasks','משימות'],['team','לפי מוביל'],['cal','יומן']]:[['active','פרויקטים'],['team','לפי מוביל'],['cal','יומן']]).map(([k,l])=>`<button data-act="tab" data-t="${k}" class="${tab===k?'on':''}">${l}${(k==='tasks'||(k==='team'&&!isMgrUI()))&&hot?`<b class="bdg">${hot}</b>`:''}</button>`).join('')}</div>`);
   const foot=`<div class="sec" style="text-align:center">
-    <button class="ghost" data-act="cloud">סנכרון ענן</button>
+    ${ME.role==='lead'?'<button class="ghost" data-act="leadout">התנתק</button>':'<button class="ghost" data-act="cloud">סנכרון ענן</button>'}
     ${isMgrUI()?`<button class="ghost" data-act="export">גיבוי</button>
     <button class="ghost" data-act="import">שחזור</button>
     <input type="file" id="file" accept=".json" hidden>
@@ -757,6 +757,25 @@ async function saveGh(){
   catch(e){alert('לא הצלחתי לשמור: '+(e.code||e.message)+'\nכנראה צריך לעדכן קודם את הכללים ב-Firebase.')}
 }
 async function removeGh(){try{await fb.fs.doc(TB+'/cfg/gh').delete()}catch(e){}TEAM.gh='';closeAll();bellModal()}
+const RDAYS=['א','ב','ג','ד','ה','ו','ש'];
+const remText=r=>r&&r.on?`פעילה: ${(r.days||[]).map(d=>RDAYS[d]+"'").join(' ')} בשעה ${esc(r.time)}`:'כבויה';
+function remBox(){
+  const r=(TEAM.cfg&&TEAM.cfg.rem)||{on:false,days:[0,1,2,3,4],time:'14:00',text:'תזכורת: להיכנס לאפליקציה ולעדכן את המשימות שלך'};
+  return `<div class="tbox"><b>תזכורת קבועה לאנשי הקבע</b><div class="hint" style="font-size:14px">${remText(r)}</div>
+    <label>ימים</label><div class="chips">${RDAYS.map((d,i)=>`<button class="wchip ${(r.days||[]).includes(i)?'on':''}" data-act="remday" data-d="${i}">${d}'</button>`).join('')}</div>
+    <div class="row2"><div><label>שעה</label><input type="time" id="rem_t" value="${esc(r.time||'14:00')}"></div><div></div></div>
+    <label>נוסח</label><input id="rem_x" value="${esc(r.text||'')}">
+    <button class="pri" data-act="remsave" style="width:100%;margin-top:10px">${r.on?'עדכן תזכורת':'הפעל תזכורת'}</button>
+    ${r.on?'<button class="del" data-act="remoff" style="width:100%;margin-top:4px">בטל תזכורת</button>':''}
+    <div class="hint">נשלחת לאנשי הקבע שהפעילו התראות. GitHub מריץ את השליחה לפי לוח זמנים, ולכן התזכורת יכולה להגיע באיחור. אם היא מאחרת ביותר מ-3 שעות, היא לא נשלחת באותו יום.</div></div>`;
+}
+async function saveRem(on){
+  const cur0=(TEAM.cfg&&TEAM.cfg.rem)||{};
+  const r=on?{on:true,days:[...document.querySelectorAll('[data-act=remday].on')].map(x=>+x.dataset.d).sort(),time:$('#rem_t').value||'14:00',text:($('#rem_x').value||'').trim().slice(0,120)||'תזכורת: להיכנס לאפליקציה ולעדכן את המשימות שלך'}:{...cur0,on:false};
+  if(on&&!r.days.length){alert('בחר לפחות יום אחד');return}
+  try{await fb.fs.doc(TB).set({rem:r},{merge:true});TEAM.cfg={...(TEAM.cfg||{}),rem:r};closeAll();bellModal();toast(on?'✔ התזכורת נשמרה':'התזכורת בוטלה')}
+  catch(e){alert('לא הצלחתי לשמור: '+(e.code||e.message))}
+}
 function pushBox(){
   const ok='Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
   const vap=TEAM.cfg&&TEAM.cfg.vapid;
@@ -768,7 +787,8 @@ function pushBox(){
   else h+=`${Notification.permission==='denied'?'<div class="hint" style="font-size:14px">ההתראות חסומות. פותחים הגדרות הטלפון ← התראות ← פרויקטים ומאשרים.</div>':''}<button class="pri" data-act="pushon" style="width:100%;margin-top:8px">הפעל התראות בטלפון הזה</button>`;
   if(ME.role==='mgr'&&vap)h+=TEAM.gh?`<div class="hint" style="font-size:14px;margin-top:10px">⚡ שליחה מיידית פעילה: התראה מגיעה תוך דקה-שתיים.${TEAM.ghErr?' (שגיאה אחרונה: '+esc(TEAM.ghErr)+')':''}</div><button class="del" data-act="ghoff" style="width:100%">כבה שליחה מיידית</button>`:
     `<div class="hint" style="font-size:14px;margin-top:10px"><b>שליחה מיידית:</b> מדביקים כאן את מפתח ההפעלה מ-GitHub (מתחיל ב-github_pat_).</div><input id="ghtok" dir="ltr" placeholder="github_pat_..."><button class="pri" data-act="saveghtok" style="width:100%;margin-top:8px">שמור מפתח הפעלה</button>`;
-  return h+'</div>';
+  h+='</div>';
+  return h+(ME.role==='mgr'&&vap?remBox():'');
 }
 async function enablePush(b){
   try{
@@ -1128,6 +1148,10 @@ function act(a,b){
     case 'pushoff':return disablePush();
     case 'savevapid':return saveVapid();
     case 'saveghtok':return saveGh();
+    case 'leadout':return ask('להתנתק מהאפליקציה? כדי לחזור תצטרך להתחבר שוב עם האימייל והסיסמה.','התנתק',()=>act('cloudout',{dataset:{}}));
+    case 'remday':b.classList.toggle('on');return;
+    case 'remsave':return saveRem(true);
+    case 'remoff':return saveRem(false);
     case 'ghoff':return removeGh();
     case 'nopen':{closeAll();const ty=b.dataset.type,pid=b.dataset.p;if(ty==='project'){if(db.some(x=>x.id===pid))location.hash=pid;return}if(findTask(id))return taskModal(id);if(pid&&db.some(x=>x.id===pid))location.hash=pid;return}
     case 'enew':return evModal();

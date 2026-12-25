@@ -7,6 +7,9 @@ const line = n => `${(NK[n.k]||{})[n.type]||'עדכון'}: ${n.title}${n.pname?'
 // The key is pasted by hand, often from a phone: tolerate curly quotes and text around the JSON.
 function parseKey(raw) {
   let t = String(raw).replace(/^\uFEFF/, '').replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\u00A0/g, ' ');
+  t = t.trim();
+  // copying on a phone often drops the opening brace
+  if (!t.startsWith('{') && t.endsWith('}') && /^"type"\s*:/.test(t)) t = '{' + t;
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
   const info = `length ${t.length}, first { at ${a}, last } at ${b}`;
   if (a < 0 || b <= a) throw new Error('The secret does not look like the key file (' + info + ')');

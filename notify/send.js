@@ -4,12 +4,22 @@ const admin = require('firebase-admin');
 const NK = {add:{task:'משימה חדשה',project:'פרויקט חדש'},done:{task:'משימה בוצעה',project:'פרויקט נמסר'},assign:{task:'משימה שויכה',project:'פרויקט שויך'}};
 const line = n => `${(NK[n.k]||{})[n.type]||'עדכון'}: ${n.title}${n.pname?' · '+n.pname:''}${n.by?' · '+n.by:''}`;
 
+// The key is pasted by hand, often from a phone: tolerate curly quotes and text around the JSON.
+function parseKey(raw) {
+  let t = String(raw).replace(/^\uFEFF/, '').replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\u00A0/g, ' ');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  const info = `length ${t.length}, first { at ${a}, last } at ${b}`;
+  if (a < 0 || b <= a) throw new Error('The secret does not look like the key file (' + info + ')');
+  try { const k = JSON.parse(t.slice(a, b + 1)); if (!k.private_key || !k.client_email) throw new Error('missing fields'); return k; }
+  catch (e) { throw new Error('The secret is not the full key file (' + info + '): ' + e.message.replace(/".*"/g, '')); }
+}
+
 async function main(sendFn) {
   const sa = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (admin.apps.some(a => a && a.name === '[DEFAULT]')) {}
   else if (process.env.FIRESTORE_EMULATOR_HOST) admin.initializeApp({projectId: process.env.GCLOUD_PROJECT || 'demo-test'});
   else if (!sa) { console.log('The secret FIREBASE_SERVICE_ACCOUNT is not set yet, so nothing is sent.'); return; }
-  else admin.initializeApp({credential: admin.credential.cert(JSON.parse(sa))});
+  else admin.initializeApp({credential: admin.credential.cert(parseKey(sa))});
   const db = admin.firestore(), T = db.collection('teams').doc('main');
   const team = (await T.get()).data() || {};
   if (!team.manager) { console.log('Team mode is not on.'); return; }

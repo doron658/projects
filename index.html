@@ -707,7 +707,7 @@ function note(k,type,obj,p){
   if(!TEAM.on||!fb||!TEAM.base||TEAM.noNotes||!obj)return;
   const d={k,type,title:String(obj.t||obj.name||'').slice(0,120),pname:p?pname(p).slice(0,80):(type==='project'?String(obj.tail||'').slice(0,30):''),
     lead:obj.lead||'',by:String(ME.name||ME.email||'').slice(0,60),byWid:ME.wid||'',ref:obj.id||'',pid:p?p.id:(type==='project'?obj.id:''),sent:false,at:firebase.firestore.FieldValue.serverTimestamp()};
-  fb.fs.collection(TB+'/notes').add(d).catch(e=>{if(e.code==='permission-denied'){TEAM.noNotes=true}});
+  fb.fs.collection(TB+'/notes').add(d).then(()=>kickSend()).catch(e=>{if(e.code==='permission-denied'){TEAM.noNotes=true}});
 }
 const noteText=n=>`${(NK[n.k]||{})[n.type]||'עדכון'}: ${n.title}${n.pname?' · '+n.pname:''}`;
 const noteMs=n=>n.at&&n.at.toMillis?n.at.toMillis():0;
@@ -741,6 +741,22 @@ function bellModal(){
 
 /* phone notifications (web push through Firebase Cloud Messaging, sent by a scheduled GitHub action) */
 const devKey=()=>'push_dev_'+((fb&&fb.auth.currentUser&&fb.auth.currentUser.uid)||'');
+/* instant send: a GitHub token that can only run the sender workflow, kept in teams/main/cfg/gh (manager and career staff read) */
+const GHREPO=()=>location.hostname.split('.')[0]+'/'+(location.pathname.split('/').filter(Boolean)[0]||'projects');
+let kickT=null;
+function kickSend(){if(!TEAM.gh)return;clearTimeout(kickT);kickT=setTimeout(()=>{kickT=null;
+  fetch('https://api.github.com/repos/'+GHREPO()+'/actions/workflows/notify.yml/dispatches',{method:'POST',headers:{Authorization:'Bearer '+TEAM.gh,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:JSON.stringify({ref:'main'})})
+    .then(r=>{TEAM.ghErr=r.ok?'':'HTTP '+r.status}).catch(e=>{TEAM.ghErr=String(e.message||e)})},20000)}
+function loadGh(){fb.fs.doc(TB+'/cfg/gh').get().then(d=>{TEAM.gh=d.exists?d.data().token||'':'';softRender()}).catch(()=>{TEAM.gh=''})}
+async function saveGh(){
+  const v=($('#ghtok').value||'').trim();
+  if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)){alert('המפתח לא נראה תקין. הוא אמור להתחיל ב-github_pat_');return}
+  const r=await fetch('https://api.github.com/repos/'+GHREPO()+'/actions/workflows/notify.yml',{headers:{Authorization:'Bearer '+v,Accept:'application/vnd.github+json'}}).catch(()=>null);
+  if(!r||!r.ok){alert('GitHub לא קיבל את המפתח'+(r?' (HTTP '+r.status+')':'')+'. בדוק שבחרת את המאגר projects ושנתת הרשאת Actions: Read and write.');return}
+  try{await fb.fs.doc(TB+'/cfg/gh').set({token:v});TEAM.gh=v;closeAll();bellModal();toast('✔ שליחה מיידית הופעלה')}
+  catch(e){alert('לא הצלחתי לשמור: '+(e.code||e.message)+'\nכנראה צריך לעדכן קודם את הכללים ב-Firebase.')}
+}
+async function removeGh(){try{await fb.fs.doc(TB+'/cfg/gh').delete()}catch(e){}TEAM.gh='';closeAll();bellModal()}
 function pushBox(){
   const ok='Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;
   const vap=TEAM.cfg&&TEAM.cfg.vapid;
@@ -750,6 +766,8 @@ function pushBox(){
       <button class="pri" data-act="savevapid" style="width:100%;margin-top:8px">שמור מפתח</button>`:'<div class="hint" style="font-size:14px">המנהל עוד לא הפעיל התראות לטלפון.</div>';
   else if(Notification.permission==='granted'&&localStorage.getItem(devKey()))h+='<div class="hint" style="font-size:14px">✔ התראות פעילות בטלפון הזה.</div><button class="del" data-act="pushoff" style="width:100%;margin-top:4px">כבה התראות בטלפון הזה</button>';
   else h+=`${Notification.permission==='denied'?'<div class="hint" style="font-size:14px">ההתראות חסומות. פותחים הגדרות הטלפון ← התראות ← פרויקטים ומאשרים.</div>':''}<button class="pri" data-act="pushon" style="width:100%;margin-top:8px">הפעל התראות בטלפון הזה</button>`;
+  if(ME.role==='mgr'&&vap)h+=TEAM.gh?`<div class="hint" style="font-size:14px;margin-top:10px">⚡ שליחה מיידית פעילה: התראה מגיעה תוך דקה-שתיים.${TEAM.ghErr?' (שגיאה אחרונה: '+esc(TEAM.ghErr)+')':''}</div><button class="del" data-act="ghoff" style="width:100%">כבה שליחה מיידית</button>`:
+    `<div class="hint" style="font-size:14px;margin-top:10px"><b>שליחה מיידית:</b> מדביקים כאן את מפתח ההפעלה מ-GitHub (מתחיל ב-github_pat_).</div><input id="ghtok" dir="ltr" placeholder="github_pat_..."><button class="pri" data-act="saveghtok" style="width:100%;margin-top:8px">שמור מפתח הפעלה</button>`;
   return h+'</div>';
 }
 async function enablePush(b){
@@ -787,7 +805,7 @@ function startTeam(){
     /* rules from the first team version have no calendar: keep the calendar on this device until the rules are updated */
     if((col==='events'||col==='mtasks')&&e.code==='permission-denied'){TEAM.oldRules=true;onSnap(col,{docs:[],old:true,metadata:{fromCache:false}});softRender();return}
     TEAM.err=e.code||e.message;setSync('err')})));
-  listenNotes();
+  listenNotes();loadGh();
   if(ME.role==='mgr')TEAM.unsub.push(fb.fs.collection(TB+'/access').onSnapshot(s=>{TEAM.access={};s.docs.forEach(d=>{TEAM.access[d.id]=d.data()});softRender()},()=>{}));
   render(true);
 }
@@ -874,6 +892,10 @@ service cloud.firestore {
       allow read: if mgr() || (lead() && resource.data.lead == myWid());
       allow create: if (mgr() || lead()) && request.resource.data.sent == false
         && request.resource.data.keys().hasOnly(['k', 'type', 'title', 'pname', 'lead', 'by', 'byWid', 'ref', 'pid', 'sent', 'at']);
+    }
+    match /teams/main/cfg/{id} {
+      allow read: if mgr() || lead();
+      allow write: if mgr();
     }
     match /teams/main/devices/{id} {
       allow read, write: if (mgr() || lead()) && id.matches(request.auth.uid + '_[A-Za-z0-9]+');
@@ -1105,6 +1127,8 @@ function act(a,b){
     case 'pushon':return enablePush(b);
     case 'pushoff':return disablePush();
     case 'savevapid':return saveVapid();
+    case 'saveghtok':return saveGh();
+    case 'ghoff':return removeGh();
     case 'nopen':{closeAll();const ty=b.dataset.type,pid=b.dataset.p;if(ty==='project'){if(db.some(x=>x.id===pid))location.hash=pid;return}if(findTask(id))return taskModal(id);if(pid&&db.some(x=>x.id===pid))location.hash=pid;return}
     case 'enew':return evModal();
     case 'eedit':return evModal(id);

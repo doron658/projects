@@ -744,9 +744,13 @@ const devKey=()=>'push_dev_'+((fb&&fb.auth.currentUser&&fb.auth.currentUser.uid)
 /* instant send: a GitHub token that can only run the sender workflow, kept in teams/main/cfg/gh (manager and career staff read) */
 const GHREPO=()=>location.hostname.split('.')[0]+'/'+(location.pathname.split('/').filter(Boolean)[0]||'projects');
 let kickT=null;
-function kickSend(){if(!TEAM.gh)return;clearTimeout(kickT);kickT=setTimeout(()=>{kickT=null;
-  fetch('https://api.github.com/repos/'+GHREPO()+'/actions/workflows/notify.yml/dispatches',{method:'POST',headers:{Authorization:'Bearer '+TEAM.gh,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:JSON.stringify({ref:'main'})})
-    .then(r=>{TEAM.ghErr=r.ok?'':'HTTP '+r.status}).catch(e=>{TEAM.ghErr=String(e.message||e)})},20000)}
+function fireSend(){if(!kickT||!TEAM.gh)return;clearTimeout(kickT);kickT=null;
+  fetch('https://api.github.com/repos/'+GHREPO()+'/actions/workflows/notify.yml/dispatches',{method:'POST',keepalive:true,headers:{Authorization:'Bearer '+TEAM.gh,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:JSON.stringify({ref:'main'})})
+    .then(r=>{TEAM.ghErr=r.ok?'':'HTTP '+r.status}).catch(e=>{TEAM.ghErr=String(e.message||e)})}
+/* short wait so a few quick changes go out as one run; send at once if the app is closed or put aside, since the phone pauses timers then */
+function kickSend(){if(!TEAM.gh)return;clearTimeout(kickT);kickT=setTimeout(fireSend,4000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')fireSend()});
+window.addEventListener('pagehide',fireSend);
 function loadGh(){fb.fs.doc(TB+'/cfg/gh').get().then(d=>{TEAM.gh=d.exists?d.data().token||'':'';softRender()}).catch(()=>{TEAM.gh=''})}
 async function saveGh(){
   const v=($('#ghtok').value||'').trim();
